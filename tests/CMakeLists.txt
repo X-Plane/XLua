@@ -48,6 +48,7 @@ add_executable(xlua_tests
     test_callback_records.cpp
     test_callback_returns.cpp
     test_commands.cpp
+    test_headers.cpp
     test_lifetime.cpp
     test_messages.cpp
     test_start.cpp
@@ -60,6 +61,7 @@ target_compile_definitions(xlua_tests PRIVATE
     ${xlua_definitions}
     XLUA_INIT_LUA="${PROJECT_SOURCE_DIR}/deploy/init.lua"
     XLUA_TEST_SCRIPTS="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
+    XLUA_INCLUDE_DIR="${PROJECT_SOURCE_DIR}/deploy/include"
 )
 target_include_directories(xlua_tests PRIVATE ${xlua_includes} ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(xlua_tests PRIVATE "${XLUA_TEST_LUAJIT}" ${CMAKE_DL_LIBS})
