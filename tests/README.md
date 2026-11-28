@@ -38,6 +38,17 @@ cmake --build build-asan --target xlua_tests
 ctest --test-dir build-asan --output-on-failure
 ```
 
+## See the line coverage
+
+```sh
+tests/coverage.sh build/cov
+```
+
+The script builds the tests with Clang coverage, runs them, and writes the line coverage of `src/` and
+`SDK/XLua_glue/`. The report for each file is in `build/cov/coverage.txt`, and the lines that no test
+runs are in `build/cov/coverage_html/index.html`. The coverage does not change a test result. Use it to
+find code that no test runs.
+
 ## Add a test script
 
 A test script is a normal XLua script in its own folder:
