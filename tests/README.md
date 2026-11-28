@@ -38,6 +38,19 @@ cmake --build build-asan --target xlua_tests
 ctest --test-dir build-asan --output-on-failure
 ```
 
+## The mobile link check
+
+The mobile build of X-Plane compiles the XLua 1 sources with `MOBILE=1` and without the glue. The
+`xlua_mobile_check` target compiles and links the same sources, so that a change that needs a symbol of
+the desktop sources fails:
+
+```sh
+cmake --build build --target xlua_mobile_check
+```
+
+The list of sources is in `tests/CMakeLists.txt`. `tests/mobile/xmap.h` stands in for a file class that
+X-Plane gives to `module.cpp` in the mobile build. The program does not run.
+
 ## See the line coverage
 
 ```sh
