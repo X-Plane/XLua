@@ -115,3 +115,16 @@ TEST_CASE("A record with several callbacks calls the callback that XPLM asks for
 	CHECK(calls == std::array<int, 6>{ 1, 2, 3, 4, 5, 6 });
 	xlua.finish();
 }
+
+TEST_CASE("A script can register 2000 datarefs")
+{
+	xlua_plugin xlua({ "many_datarefs" });
+	xlua.start();
+	CHECK(get_int("xluatest/many/1") == 1);
+	CHECK(get_int("xluatest/many/2000") == 2000);
+
+	// There is no limit. XLua writes one line at each 1000 records, to help find a script that leaks them.
+	CHECK(fake::log_count("callbacks are now persisted") == 2);
+	CHECK(fake::log_count("ERROR") == 0);
+	xlua.finish();
+}
