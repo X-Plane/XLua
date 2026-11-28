@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <initializer_list>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -84,3 +85,6 @@ int get_int(char const* dataref);
 // Checks the result line of a self-checking script: "XLUATEST <script>: DONE pass=<n> fail=<n>".
 // The pass count must be the expected count, so a case that did not run is a failure.
 void check_script_result(char const* script, int expected_pass);
+
+// The names of the global functions that the generated glue registers (add_xplm_to_interp).
+std::set<std::string> registered_xplm_functions();
