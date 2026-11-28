@@ -96,7 +96,9 @@ tests/scripts/<name>/<name>.lua
 3. Do the steps and the checks. Use the fake XPLM as another plugin would: `fake::command_once`,
    `get_int`, `XPLMGetDatavf` and so on. `fake::command_handlers()`, `fake::flight_loops()`,
    `fake::datarefs()` and `fake::windows()` give the raw callbacks and refcons that XPLM holds, for a test
-   that calls a stale callback.
+   that calls a stale callback. `fake::last_callback("<XPLM function>")` gives the callback and refcon that
+   XLua gave to some other XPLM functions, for example `XPLMControlCamera`, so that the test can call them
+   as XPLM would.
 4. For a script that checks itself, call `check_script_result("<name>", <expected pass count>)`. Give
    the exact count, so that a check that did not run is a failure.
 5. Call `finish()` at the end. It closes the scripts and checks that:
@@ -129,6 +131,8 @@ Rules:
   unregister its accessor in `XPluginDisable` gets the old accessor back after an enable.
 - The old flight loop API (`XPLMRegisterFlightLoopCallback`) is not faked.
 - Windows keep the geometry that they were made with. Mouse, keyboard and texture functions are stubs.
+- `XPLMReturnString` keeps a copy of its string, as XPLM does. The weak stub would return null, and then a
+  callback that returns a string would always give X-Plane its error value.
 
 ## Run the Linux jobs on a Mac
 
