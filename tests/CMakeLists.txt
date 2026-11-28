@@ -48,6 +48,7 @@ add_executable(xlua_tests
     test_callback_returns.cpp
     test_commands.cpp
     test_lifetime.cpp
+    test_messages.cpp
     test_start.cpp
     test_types.cpp
     test_windows.cpp
