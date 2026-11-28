@@ -22,6 +22,8 @@ void XPluginStop(void);
 void XPluginReceiveMessage(XPLMPluginID from, int message, void* param);
 }
 
+void add_xplm_to_interp(lua_State* L);
+
 namespace {
 
 // Log lines that show a defect in XLua, not in a script.
@@ -267,4 +269,21 @@ void check_script_result(char const* script, int expected_pass)
 	REQUIRE(std::regex_search(log, m, done));
 	CHECK(std::stoi(m[2]) == 0);
 	CHECK(std::stoi(m[1]) == expected_pass);
+}
+
+std::set<std::string> registered_xplm_functions()
+{
+	// A new interpreter has no globals, so each C function in it comes from the glue.
+	lua_State* L = luaL_newstate();
+	add_xplm_to_interp(L);
+	std::set<std::string> names;
+	lua_pushnil(L);
+	while (lua_next(L, LUA_GLOBALSINDEX) != 0)
+	{
+		if (lua_type(L, -2) == LUA_TSTRING && lua_iscfunction(L, -1))
+			names.insert(lua_tostring(L, -2));
+		lua_pop(L, 1);
+	}
+	lua_close(L);
+	return names;
 }

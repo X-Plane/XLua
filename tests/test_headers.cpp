@@ -1,12 +1,9 @@
 // The Lua headers in deploy/include tell script authors and their editors which XPLM functions exist. They
 // must name the same functions that XLua registers.
 
-#include <catch2/catch_amalgamated.hpp>
+#include "host.h"
 
-extern "C" {
-#include <lua.h>
-#include <lauxlib.h>
-}
+#include <catch2/catch_amalgamated.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -14,26 +11,7 @@ extern "C" {
 #include <set>
 #include <string>
 
-void add_xplm_to_interp(lua_State* L);
-
 namespace {
-
-// The global functions that the generated glue registers in a new interpreter.
-std::set<std::string> registered_functions()
-{
-	lua_State* L = luaL_newstate();
-	add_xplm_to_interp(L);
-	std::set<std::string> names;
-	lua_pushnil(L);
-	while (lua_next(L, LUA_GLOBALSINDEX) != 0)
-	{
-		if (lua_type(L, -2) == LUA_TSTRING && lua_iscfunction(L, -1))
-			names.insert(lua_tostring(L, -2));
-		lua_pop(L, 1);
-	}
-	lua_close(L);
-	return names;
-}
 
 struct header_names {
 	std::set<std::string> functions;	// "---@field <name> fun(" lines in a "---@class _G" block.
@@ -72,7 +50,7 @@ header_names read_headers()
 
 TEST_CASE("The Lua headers name each function that XLua registers and no other")
 {
-	std::set<std::string> const registered = registered_functions();
+	std::set<std::string> const registered = registered_xplm_functions();
 	header_names const headers = read_headers();
 	// A walk that finds nothing would pass, so check that both lists are full.
 	REQUIRE(registered.size() > 300);
