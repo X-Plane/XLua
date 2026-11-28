@@ -12,7 +12,9 @@
 
 #include "XPLMDataAccess.h"
 #include "XPLMDisplay.h"
+#include "XPLMPanelGraphics.h"
 #include "XPLMProcessing.h"
+#include "XPLMScenery.h"
 #include "XPLMUtilities.h"
 
 #include <string>
@@ -84,5 +86,33 @@ struct window {
 std::vector<window*> const& windows();
 // Calls the draw callback of each window that exists, as XPLM does each frame.
 void draw_windows();
+
+// A callback and refcon that XLua gave to an XPLM function that keeps them. The fake does not call the
+// callback. A test calls it, as XPLM would.
+struct callback {
+	void*	func = nullptr;
+	void*	refcon = nullptr;
+};
+// The last callback that XLua gave to this XPLM function: "XPLMControlCamera", "XPLMLoadObjectAsync",
+// "XPLMLookupObjects" or "XPLMWindowAddBrowserFunction". Both values are null if there was no call.
+callback last_callback(std::string_view xplm_function);
+
+// XPLMLoadObject gives one handle for each path.
+XPLMObjectRef object(char const* path);
+
+// XPLMLookupObjects calls the enumerator one time for each of these paths, and then returns the count.
+inline char const* const lookup_paths[] = { "lookup/a.obj", "lookup/b.obj" };
+
+// The number of XPLMReturnString calls with a string that is not null.
+size_t return_string_calls();
+
+// The arguments of the last XPLMMapDisplayScaleMeter call.
+struct map_scale_args {
+	int					calls = 0;
+	XPLMMapDrawInfo_t	info = {};
+	bool				has_overrides = false;
+	XPLMMapCustomData_t	overrides = {};
+};
+map_scale_args const& map_scale();
 
 } // namespace fake

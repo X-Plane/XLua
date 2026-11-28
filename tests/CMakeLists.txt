@@ -45,6 +45,7 @@ add_executable(xlua_tests
     fake_xplm.cpp
     host.cpp
     test_arrays.cpp
+    test_callback_returns.cpp
     test_commands.cpp
     test_lifetime.cpp
     test_start.cpp

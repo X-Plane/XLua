@@ -145,7 +145,7 @@ void xlua_plugin::finish()
 	// find that the callback is stale and return zero. A stale callback logs a defect line, so it is allowed here.
 	size_t const log_size = fake::log().size();
 	for (fake::flight_loop* l : fake::flight_loops())
-		if (!l->destroyed)
+		if (!l->destroyed && l->params.callbackFunc)
 			CHECK(l->params.callbackFunc(0.05f, 0.05f, 1, l->params.refcon) == 0);
 	for (fake::dataref* d : fake::datarefs())
 	{
