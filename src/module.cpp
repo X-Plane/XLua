@@ -375,6 +375,13 @@ module::module(
 	}
 	
 	m_debug_proc = lua_pushtraceback(m_interp);
+	// The XLua 2 command handlers, timers and imgui windows find the handler in this global. The XLua 1
+	// timers use the same code, but they do not get the global here, so that their log does not change.
+	if (m_xlua_compat[0] >= 2)
+	{
+		xlua_pushuserdata(m_interp, m_debug_proc);
+		lua_setglobal(m_interp, "__debug_proc");
+	}
 	
 	/*
 	* Where do these numbers come from?
