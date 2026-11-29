@@ -60,3 +60,21 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure -j4
+
+  # The test program on macOS with the LuaJIT library that the Mac plugin ships with.
+  test-mac:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug -DXLUA_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --target xlua_tests -j4
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -j4
