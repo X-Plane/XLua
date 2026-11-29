@@ -3,6 +3,7 @@
 
 #include "host.h"
 #include "fake_xplm.h"
+#include "shared_xpfuncs.h"
 
 #include <catch2/catch_amalgamated.hpp>
 
@@ -82,4 +83,18 @@ TEST_CASE("The close removes the timer when the first callback was registered in
 	REQUIRE(fake::command_once("xluatest/second/command"));
 	CHECK(get_int("xluatest/second/command_calls") == 1);
 	host.finish();
+}
+
+TEST_CASE("The init of a new interpreter gives a coroutine the main state before a script runs")
+{
+	// Init with the old name, as some hosts do. xlua.xpl uses the new name in all other tests.
+	lua_State* L = luaL_newstate();
+	REQUIRE(L != nullptr);
+	xlua_install_panic_handler(L);
+
+	lua_State* co = lua_newthread(L);
+	CHECK(xlua_main_state(co) == L);
+	CHECK(!xlua_vm_is_dead(co));
+	lua_close(L);
+	CHECK(fake::log_count("XLua has no state") == 0);
 }
