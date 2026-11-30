@@ -2,6 +2,7 @@
 
 #include "fake_xplm.h"
 
+#include "XPLMCamera.h"
 #include "XPLMPlanes.h"
 #include "XPLMPlugin.h"
 
@@ -9,6 +10,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <map>
 
 namespace fake {
 namespace {
@@ -27,6 +29,11 @@ struct sim {
 	size_t						unregister_calls = 0;
 	std::vector<flight_loop*>	loops;
 	std::vector<window*>		windows;
+	std::map<std::string, callback, std::less<>> callbacks;
+	std::vector<std::string*>	objects;
+	std::string					return_string;
+	size_t						return_string_calls = 0;
+	map_scale_args				map_scale;
 };
 
 sim& S()
@@ -169,6 +176,24 @@ void draw_windows()
 			w->params.drawWindowFunc(w, w->params.refcon);
 	}
 }
+
+callback last_callback(std::string_view xplm_function)
+{
+	auto it = S().callbacks.find(xplm_function);
+	return it == S().callbacks.end() ? callback{} : it->second;
+}
+
+XPLMObjectRef object(char const* path)
+{
+	for (std::string* o : S().objects)
+		if (*o == path)
+			return o;
+	S().objects.push_back(new std::string(path));
+	return S().objects.back();
+}
+
+size_t return_string_calls() { return S().return_string_calls; }
+map_scale_args const& map_scale() { return S().map_scale; }
 
 } // namespace fake
 
@@ -396,15 +421,68 @@ void XPLMDestroyWindow(XPLMWindowID id)
 		static_cast<window*>(id)->destroyed = true;
 }
 
-void* XPLMGetWindowRefCon(XPLMWindowID id) { return static_cast<window*>(id)->params.refcon; }
-void XPLMSetWindowRefCon(XPLMWindowID id, void* refcon) { static_cast<window*>(id)->params.refcon = refcon; }
-int XPLMGetWindowIsVisible(XPLMWindowID id) { auto* w = static_cast<window*>(id); return !w->destroyed && w->params.visible; }
+// As XPLM does, these functions do nothing for a null window ID.
+void* XPLMGetWindowRefCon(XPLMWindowID id) { return id ? static_cast<window*>(id)->params.refcon : nullptr; }
+void XPLMSetWindowRefCon(XPLMWindowID id, void* refcon) { if (id) static_cast<window*>(id)->params.refcon = refcon; }
+int XPLMGetWindowIsVisible(XPLMWindowID id) { auto* w = static_cast<window*>(id); return w && !w->destroyed && w->params.visible; }
 
 void XPLMGetWindowGeometry(XPLMWindowID id, int* left, int* top, int* right, int* bottom)
 {
+	if (id == nullptr)
+		return;
 	auto const& p = static_cast<window*>(id)->params;
 	if (left) *left = p.left;
 	if (top) *top = p.top;
 	if (right) *right = p.right;
 	if (bottom) *bottom = p.bottom;
+}
+
+// ─── Callbacks that a test calls ────────────────────────────────────────────
+
+void XPLMControlCamera(XPLMCameraControlDuration, XPLMCameraControl_f func, void* refcon)
+{
+	S().callbacks["XPLMControlCamera"] = { reinterpret_cast<void*>(func), refcon };
+}
+
+void XPLMWindowAddBrowserFunction(XPLMWindowID, char const*, XPLMBrowserCallback_f func, void* refcon)
+{
+	S().callbacks["XPLMWindowAddBrowserFunction"] = { reinterpret_cast<void*>(func), refcon };
+}
+
+XPLMObjectRef XPLMLoadObject(char const* path) { return path ? object(path) : nullptr; }
+
+void XPLMLoadObjectAsync(char const*, XPLMObjectLoaded_f func, void* refcon)
+{
+	S().callbacks["XPLMLoadObjectAsync"] = { reinterpret_cast<void*>(func), refcon };
+}
+
+// As XPLM does, this calls the enumerator before it returns, and not later.
+int XPLMLookupObjects(char const*, float, float, XPLMLibraryEnumerator_f func, void* refcon)
+{
+	S().callbacks["XPLMLookupObjects"] = { reinterpret_cast<void*>(func), refcon };
+	if (func == nullptr)
+		return 0;
+	for (char const* path : lookup_paths)
+		func(path, refcon);
+	return static_cast<int>(std::size(lookup_paths));
+}
+
+// XPLM keeps the string until the callback returns. The fake keeps it until the next call.
+char const* XPLMReturnString(char const* text)
+{
+	if (text == nullptr)
+		return nullptr;
+	++S().return_string_calls;
+	S().return_string = text;
+	return S().return_string.c_str();
+}
+
+float XPLMMapDisplayScaleMeter(XPLMMapDisplayRef, XPLMMapDrawInfo_t* info, XPLMMapCustomData_t* overrides, float, float)
+{
+	map_scale_args& a = S().map_scale;
+	++a.calls;
+	a.info = info ? *info : XPLMMapDrawInfo_t{};
+	a.has_overrides = (overrides != nullptr);
+	a.overrides = overrides ? *overrides : XPLMMapCustomData_t{};
+	return 1;
 }

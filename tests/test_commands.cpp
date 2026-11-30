@@ -40,6 +40,11 @@ TEST_CASE("The return value of a command handler decides if the command goes on"
 	CHECK(calls_after("xluatest/commands/returns_false") == 0);
 	CHECK(calls_after("xluatest/commands/returns_nil") == 0);
 
+	// As in Lua, each other value is true, also 0. None of them is a warning.
+	CHECK(calls_after("xluatest/commands/returns_zero") == 2);
+	CHECK(calls_after("xluatest/commands/returns_table") == 2);
+	CHECK(fake::log_count("warn: lua callback") == 0);
+
 	// A handler with an error must not stop the command for all other handlers.
 	CHECK(calls_after("xluatest/commands/raises_error") == 2);
 	CHECK(fake::log_count("this handler fails on purpose") == 2);

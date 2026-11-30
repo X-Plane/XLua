@@ -1,7 +1,7 @@
 --[[ XLua 2.0 ]]
 -- Command handlers for the command binding tests.
---   xluatest/commands/returns_true, returns_false, returns_nil, raises_error: a handler that does what the
---   name says. The test checks if the command goes on to the next handler.
+--   xluatest/commands/returns_true, returns_false, returns_nil, returns_zero, returns_table, raises_error: a
+--   handler that does what the name says. The test checks if the command goes on to the next handler.
 --   xluatest/commands/unregister_wrong_function, unregister_wrong_refcon, unregister_wrong_phase and
 --   unregister_correct: each one unregisters the handler of xluatest/commands/target with these values.
 
@@ -23,6 +23,8 @@ function XPluginEnable()
 	add("returns_true", returns(true))
 	add("returns_false", returns(false))
 	add("returns_nil", returns(nil))
+	add("returns_zero", returns(0))
+	add("returns_table", returns({}))
 	add("raises_error", function() error("this handler fails on purpose") end)
 
 	local target = XPLMCreateCommand("xluatest/commands/target", "target")
