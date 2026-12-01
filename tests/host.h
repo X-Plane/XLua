@@ -42,7 +42,8 @@ public:
 	void allow_log(std::string text);
 
 	// Disables and stops the plugin, then does the checks that apply to all tests:
-	//   - XPLM holds no command handler of a closed script.
+	//   - XPLM holds no command handler: not of a script, and not of the plugin itself. A test that
+	//     registers its own handler must unregister it first.
 	//   - Each flight loop and dataref accessor that XPLM still holds is safe to call, runs no Lua code
 	//     and returns zero. XPLM can call them after a disable and an enable.
 	//   - The log has no line that shows a defect in XLua.

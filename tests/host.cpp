@@ -33,8 +33,6 @@ char const* const kDefectLines[] = {
 	"we did not persist a closure",
 };
 
-char const* const kReloadCommand = "laminar/xlua/reload_all_scripts";
-
 // Checks a part of the log for lines that show a defect, except lines that contain allowed text.
 void check_log_lines(std::string_view text, std::vector<std::string> const& allowed)
 {
@@ -131,13 +129,10 @@ void xlua_plugin::finish()
 	if (m_enabled)
 		disable();
 
-	// The close must unregister each command handler of the scripts. Only the handler of the
-	// reload command stays, because it belongs to the plugin, not to a script.
-	XPLMCommandRef const reload = XPLMFindCommand(kReloadCommand);
-	for (fake::command_handler const& h : fake::command_handlers())
+	// The disable must unregister each command handler of the scripts and of the plugin itself.
 	{
-		INFO("a command handler is still registered after the scripts closed");
-		CHECK(h.cmd == reload);
+		INFO("a command handler is still registered after the disable");
+		CHECK(fake::command_handlers().empty());
 	}
 
 

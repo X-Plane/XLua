@@ -618,6 +618,12 @@ PLUGIN_API void XPluginDisable(void)
 		XPLMDestroyMenu(PluginMenu);
 		PluginMenu = nullptr;
 	}
+
+	// XPluginEnable registers this handler again, so remove it here.
+	if (reset_cmd != nullptr)
+	{
+		XPLMUnregisterCommandHandler(reset_cmd, ResetState, 1, nullptr);
+	}
 #endif
 	CleanupScripts();
 

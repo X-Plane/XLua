@@ -102,7 +102,8 @@ tests/scripts/<name>/<name>.lua
 4. For a script that checks itself, call `check_script_result("<name>", <expected pass count>)`. Give
    the exact count, so that a check that did not run is a failure.
 5. Call `finish()` at the end. It closes the scripts and checks that:
-   - no command handler of a closed script stays registered;
+   - no command handler stays registered, of a script or of the plugin. If the test registers its own
+     handler, it must unregister it before `finish()`;
    - each flight loop and dataref accessor that XPLM still holds returns zero and runs no Lua code;
    - the log has no line that shows a defect in XLua. If the test expects such a line, call
      `allow_log("<text>")` before. The allowance is for the whole test.
