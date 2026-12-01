@@ -142,16 +142,13 @@ int xlua_is_timer_scheduled(lua_State* L, xlua_timer* t)
 	return 1;
 }
 
-double xlua_get_timer_remaining(lua_State* L, xlua_timer* t)
+double xlua_get_timer_remaining(lua_State*, xlua_timer* t)
 {
-	if (t == nullptr || t->m_next_fire_time < 0)
+	// A one-shot timer is erased when it fires, but the script keeps its handle. So find the timer in the
+	// list before a read of it. A timer that is gone is not scheduled, which is not an error: return -1.
+	if (t == nullptr ||
+		std::find_if(s_timers.cbegin(), s_timers.cend(), [t](xlua_timer const& st) {return t == &st; }) == s_timers.cend())
 	{
-		return -1.0;
-	}
-
-	if (std::find_if(s_timers.cbegin(), s_timers.cend(), [t](xlua_timer const& st) {return t == &st; }) == s_timers.cend())
-	{
-		log_message(L, "ERROR: unknown timer remaining was queried.");
 		return -1.0;
 	}
 
