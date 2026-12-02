@@ -141,8 +141,13 @@ if XLuaMajorVersion == 1 then
 				end			
 			end,
 			__set = function(self,v)
+				-- A script that read the array before has the cached table. Then a plain Lua table is the assignment
+				-- of a whole table, as in namespace_write. Other values do nothing, as before.
 				if self.arr ~= nil then
-					return self.arr
+					if type(v) == "table" and getmetatable(v) == nil and not seems_like_prop(v) then
+						XLuaSetArrayFromArray(self.dref,v)
+					end
+					return
 				end
 				t = XLuaGetDataRefType(self.dref)
 				if t == "string" then

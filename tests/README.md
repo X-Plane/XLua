@@ -153,13 +153,14 @@ each one. When a defect in XLua 1 is found, add its shape here with a test.
 | Writes through XPLM of each type into a dataref of the script | XLua 1 datarefs of each type work from both sides; XLua 1 dataref shapes of aircraft scripts work from both sides |
 | Int, float, double, array and data datarefs of another plugin | XLua 1 datarefs of each type work from both sides; XLua 1 dataref shapes of aircraft scripts work from both sides |
 | An array element found by the name `<array>[<index>]` | XLua 1 dataref shapes of aircraft scripts work from both sides; XLua 1 scripts share datarefs in both load orders |
-| A whole Lua table assigned to an array dataref | XLua 1 dataref shapes of aircraft scripts work from both sides |
+| A whole Lua table assigned to an array dataref, also one that another plugin registered late | XLua 1 dataref shapes of aircraft scripts work from both sides; XLua 1 whole table assignment works for a late array dataref after a read |
 | Datarefs that another plugin registers after the scripts load | XLua 1 dataref shapes of aircraft scripts work from both sides |
 | A dataref that nobody registers | XLua 1 dataref shapes of aircraft scripts work from both sides |
 | Datarefs that one script creates and another script finds, in both load orders | XLua 1 scripts share datarefs in both load orders |
 | Command handlers with `(phase, duration)`, and the continue phase of a held command | XLua 1 command handlers and command objects work as aircraft use them |
 | `once`, `start` and `stop` of a command object | XLua 1 command handlers and command objects work as aircraft use them |
 | `replace_command` and `wrap_command` | XLua 1 datarefs and commands and timers work from both sides; XLua 1 command handlers and command objects work as aircraft use them |
+| `filter_command`, also after a reload | XLua 1 filter_command blocks a command while the filter returns false; A reload removes the XLua 1 filter_command handler before the script runs again |
 | The callouts, `IN_REPLAY` and `SIM_PERIOD` | XLua 1 callouts follow the aircraft and flight events; An XLua 1 script and an XLua 2 script start and run with no error |
 | Timers: interval, one shot, a timer that schedules or stops itself, a timer that is moved | XLua 1 datarefs and commands and timers work from both sides; XLua 1 timers reschedule and stop themselves as aircraft use them |
 | `dofile` with shared globals, a subfolder, and a missing file | XLua 1 dofile runs the files of a script in its namespace; XLua 1 dofile of a missing file is an error that names the file |
