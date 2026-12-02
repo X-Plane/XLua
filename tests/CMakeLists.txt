@@ -60,6 +60,10 @@ add_executable(xlua_tests
     test_types.cpp
     test_windows.cpp
     test_xlua1.cpp
+    test_xlua1_callouts.cpp
+    test_xlua1_commands.cpp
+    test_xlua1_datarefs.cpp
+    test_xlua1_scripts.cpp
 )
 
 target_compile_definitions(xlua_tests PRIVATE
