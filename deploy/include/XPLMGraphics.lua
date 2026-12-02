@@ -69,7 +69,7 @@ require("XPLMDefs")
 --- 				in meters MSL (mean sea level).  The XYZ coordinates are in meters in the local
 --- 				OpenGL coordinate system.
 ---
----@field XPLMWorldToLocal fun(inLatitude: number, inLongitude: number, inAltitude: number): { outX: userdata, outY: userdata, outZ: userdata }
+---@field XPLMWorldToLocal fun(inLatitude: number, inLongitude: number, inAltitude: number): { outX: number, outY: number, outZ: number }
 
 ---@class _G
 --- 				This routine translates a local coordinate triplet back into latitude, longitude,
@@ -80,7 +80,7 @@ require("XPLMDefs")
 --- 				NOTE: world coordinates are less precise than local coordinates; you should
 --- 				try to avoid round tripping from local to world and back.
 ---
----@field XPLMLocalToWorld fun(inX: number, inY: number, inZ: number): { outLatitude: userdata, outLongitude: userdata, outAltitude: userdata }
+---@field XPLMLocalToWorld fun(inX: number, inY: number, inZ: number): { outLatitude: number, outLongitude: number, outAltitude: number }
 
 
 -----------------------------------------------------------------------------
@@ -117,7 +117,7 @@ local XPLMFontID = {
 ---
 --- Call this routine only from an OpenGL drawing callback. In a panel graphics callback, X-Plane logs an error and draws nothing; use XPLMFontDrawString instead.
 ---
----@field XPLMDrawString fun(inColorRGB: number[], inXOffset: integer, inYOffset: integer, inChar: string, inWordWrapWidth: userdata, inFontID: XPLMFontID)
+---@field XPLMDrawString fun(inColorRGB: number[], inXOffset: integer, inYOffset: integer, inChar: string, inWordWrapWidth?: integer, inFontID: XPLMFontID)
 
 ---@class _G
 --- This routine draws a number similar to the digit editing fields in PlaneMaker and data
@@ -136,7 +136,7 @@ local XPLMFontID = {
 --- if you don't need a given field.  Note that for a proportional font the
 --- width will be an arbitrary, hopefully average width.
 ---
----@field XPLMGetFontDimensions fun(inFontID: XPLMFontID): { outCharWidth: userdata, outCharHeight: userdata, outDigitsOnly: userdata }
+---@field XPLMGetFontDimensions fun(inFontID: XPLMFontID): { outCharWidth: integer, outCharHeight: integer, outDigitsOnly: boolean }
 
 ---@class _G
 --- This routine returns the width in pixels of a string using a given

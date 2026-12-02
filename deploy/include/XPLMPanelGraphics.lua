@@ -367,7 +367,7 @@ local XPLMJustification_t = {
 --- - outMetrics: receives the computed metrics. You must set outMetrics->structSize
 ---   before calling.
 ---
----@field XPLMFontGetMetrics fun(font: XPLMFontHandle, fontSize: number): { outMetrics: XPLMFontMetrics_t }
+---@field XPLMFontGetMetrics fun(font: XPLMFontHandle, fontSize: number): XPLMFontMetrics_t
 
 ---@class _G
 --- This function returns the width in pixels that a string would occupy if
@@ -1042,7 +1042,7 @@ local XPLMTouchZone = {
 --- - handler: your XPLMTouchEvent_f callback.
 --- - ref: a reference pointer passed through to your callback.
 ---
----@field XPLMAvionicsSetTouchEventHandler fun(avionic: XPLMAvionicsID, handler: XPLMTouchEvent_f, ref: any)
+---@field XPLMAvionicsSetTouchEventHandler fun(avionic: XPLMAvionicsID, handler?: XPLMTouchEvent_f, ref: any)
 
 ---@class _G
 --- This function registers a callback to receive touch events for zones of type
@@ -1059,7 +1059,7 @@ local XPLMTouchZone = {
 --- - handler: your XPLMTouchEvent_f callback.
 --- - ref: a reference pointer passed through to your callback.
 ---
----@field XPLMWindowSetTouchEventHandler fun(window: XPLMWindowID, handler: XPLMTouchEvent_f, ref: any)
+---@field XPLMWindowSetTouchEventHandler fun(window: XPLMWindowID, handler?: XPLMTouchEvent_f, ref: any)
 
 
 -----------------------------------------------------------------------------
@@ -1254,7 +1254,7 @@ local XPLMSVTFeatures = {
 --- - left, top, right, bottom: the bounding rectangle in panel coordinates.
 --- - dataOverrides. Pass nullptr for default sim state.
 ---
----@field XPLMSVTDisplayDrawIn fun(svt: XPLMSVTDisplayRef, features: XPLMSVTFeatures, left: integer, top: integer, right: integer, bottom: integer, dataOverrides: XPLMSVTCustomData_t)
+---@field XPLMSVTDisplayDrawIn fun(svt: XPLMSVTDisplayRef, features: XPLMSVTFeatures, left: integer, top: integer, right: integer, bottom: integer, dataOverrides?: XPLMSVTCustomData_t)
 
 
 -----------------------------------------------------------------------------
@@ -1423,7 +1423,7 @@ local XPLMEGPWSStyle = {
 --- north-up according to the sim's map mode. The pilotIndex you created the map with
 --- selects which side's range and altitude are used.
 ---
----@field XPLMMapDisplayDrawIn fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides: XPLMMapCustomData_t)
+---@field XPLMMapDisplayDrawIn fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides?: XPLMMapCustomData_t)
 
 ---@class _G
 --- Turns a latitude/longitude into a position in panel coordinates, for the map
@@ -1450,7 +1450,7 @@ local XPLMEGPWSStyle = {
 --- Passing NULL for dataOverrides projects the sim's own navigation display view, the
 --- same one XPLMMapDisplayDrawIn draws with NULL.
 ---
----@field XPLMMapDisplayProject fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides: XPLMMapCustomData_t, latitude: number, longitude: number): integer, { outX: userdata, outY: userdata }
+---@field XPLMMapDisplayProject fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides?: XPLMMapCustomData_t, latitude: number, longitude: number): integer, { outX: number, outY: number }
 
 ---@class _G
 --- Turns a position back into a latitude/longitude, for the map that info
@@ -1478,7 +1478,7 @@ local XPLMEGPWSStyle = {
 --- Passing NULL for dataOverrides projects the sim's own navigation display view, the
 --- same one XPLMMapDisplayDrawIn draws with NULL.
 ---
----@field XPLMMapDisplayUnproject fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides: XPLMMapCustomData_t, x: number, y: number): integer, { outLatitude: userdata, outLongitude: userdata }
+---@field XPLMMapDisplayUnproject fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides?: XPLMMapCustomData_t, x: number, y: number): integer, { outLatitude: number, outLongitude: number }
 
 ---@class _G
 --- Returns how many pixels correspond to one meter at a given point on the map
@@ -1490,7 +1490,7 @@ local XPLMEGPWSStyle = {
 --- Passing NULL for dataOverrides projects the sim's own navigation display view, the
 --- same one XPLMMapDisplayDrawIn draws with NULL.
 ---
----@field XPLMMapDisplayScaleMeter fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides: XPLMMapCustomData_t, x: number, y: number): number
+---@field XPLMMapDisplayScaleMeter fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides?: XPLMMapCustomData_t, x: number, y: number): number
 
 ---@class _G
 --- Returns the heading, in degrees clockwise from straight up on the display, at
@@ -1506,7 +1506,7 @@ local XPLMEGPWSStyle = {
 --- Passing NULL for dataOverrides projects the sim's own navigation display view, the
 --- same one XPLMMapDisplayDrawIn draws with NULL.
 ---
----@field XPLMMapDisplayGetNorthHeading fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides: XPLMMapCustomData_t, x: number, y: number): number
+---@field XPLMMapDisplayGetNorthHeading fun(map: XPLMMapDisplayRef, info: XPLMMapDrawInfo_t, dataOverrides?: XPLMMapCustomData_t, x: number, y: number): number
 
 ---@class _G
 --- This function returns the lowest and highest altitude shown on the map's
@@ -1522,5 +1522,5 @@ local XPLMEGPWSStyle = {
 --- - min: a pointer to the minimum altitude.
 --- - max: a pointer to the maximum altitude.
 ---
----@field XPLMMapDisplayGetTerrainAltitudes fun(map: XPLMMapDisplayRef): integer, { min: userdata, max: userdata }
+---@field XPLMMapDisplayGetTerrainAltitudes fun(map: XPLMMapDisplayRef): integer, { min: number, max: number }
 

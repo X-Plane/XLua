@@ -169,12 +169,12 @@ local XPLMDataTypeID = {
 --- - count: an integer count of the number of datarefs to return, starting from the offset index.
 --- - outDataRefs: a pre-allocated array (sized to count) to receive the XPLMDataRefs.
 ---
----@field XPLMGetDataRefsByIndex fun(offset: integer, count: integer): { outDataRefs: XPLMDataRef[] }
+---@field XPLMGetDataRefsByIndex fun(offset: integer, count: integer, outDataRefs: XPLMDataRef[])
 
 ---@class _G
 --- Give a data ref, this routine returns a populated struct containing the available information about the dataref.
 ---
----@field XPLMGetDataRefInfo fun(inDataRef: XPLMDataRef): { outInfo: XPLMDataRefInfo_t }
+---@field XPLMGetDataRefInfo fun(inDataRef: XPLMDataRef): XPLMDataRefInfo_t
 
 ---@class _G
 --- Given a C-style string that names the dataref, this routine looks up
@@ -298,7 +298,7 @@ local XPLMDataTypeID = {
 --- the dataref, not the SDK itself; the above description is how these datarefs are intended to work, but a
 --- rogue plugin may have different behavior.
 ---
----@field XPLMGetDatavi fun(inDataRef: XPLMDataRef, inOffset: integer, inMax: integer): integer, { outValues: integer[] }
+---@field XPLMGetDatavi fun(inDataRef: XPLMDataRef, outValues?: integer[], inOffset: integer, inMax: integer): integer
 
 ---@class _G
 --- Write part or all of an integer array dataref. The values passed by inValues are written into the
@@ -325,7 +325,7 @@ local XPLMDataTypeID = {
 --- itself; the above description is how these datarefs are intended to work, but a rogue plugin may have
 --- different behavior.
 ---
----@field XPLMGetDatavf fun(inDataRef: XPLMDataRef, inOffset: integer, inMax: integer): integer, { outValues: number[] }
+---@field XPLMGetDatavf fun(inDataRef: XPLMDataRef, outValues?: number[], inOffset: integer, inMax: integer): integer
 
 ---@class _G
 --- Write part or all of a single precision floating point array dataref. The values passed by inValues are
@@ -354,7 +354,7 @@ local XPLMDataTypeID = {
 --- itself; the above description is how these datarefs are intended to work, but a rogue plugin may have
 --- different behavior.
 ---
----@field XPLMGetDatab fun(inDataRef: XPLMDataRef, inOffset: integer, inMaxBytes: integer): integer, { outValue: integer[] }
+---@field XPLMGetDatab fun(inDataRef: XPLMDataRef, outValue?: integer[], inOffset: integer, inMaxBytes: integer): integer
 
 ---@class _G
 --- Write part or all of a byte array dataref. The values passed by inValues are written into the dataref
@@ -427,7 +427,7 @@ local XPLMDataTypeID = {
 --- You are returned a dataref for the new item of data created. You can use this
 --- dataref to unregister your data later or read or write from it.
 ---
----@field XPLMRegisterDataAccessor fun(inDataName: string, inDataType: XPLMDataTypeID, inIsWritable: boolean, inReadInt: XPLMGetDatai_f, inWriteInt: XPLMSetDatai_f, inReadFloat: XPLMGetDataf_f, inWriteFloat: XPLMSetDataf_f, inReadDouble: XPLMGetDatad_f, inWriteDouble: XPLMSetDatad_f, inReadIntArray: XPLMGetDatavi_f, inWriteIntArray: XPLMSetDatavi_f, inReadFloatArray: XPLMGetDatavf_f, inWriteFloatArray: XPLMSetDatavf_f, inReadData: XPLMGetDatab_f, inWriteData: XPLMSetDatab_f, inReadRefcon: any, inWriteRefcon: any): XPLMDataRef
+---@field XPLMRegisterDataAccessor fun(inDataName: string, inDataType: XPLMDataTypeID, inIsWritable: boolean, inReadInt?: XPLMGetDatai_f, inWriteInt?: XPLMSetDatai_f, inReadFloat?: XPLMGetDataf_f, inWriteFloat?: XPLMSetDataf_f, inReadDouble?: XPLMGetDatad_f, inWriteDouble?: XPLMSetDatad_f, inReadIntArray?: XPLMGetDatavi_f, inWriteIntArray?: XPLMSetDatavi_f, inReadFloatArray?: XPLMGetDatavf_f, inWriteFloatArray?: XPLMSetDatavf_f, inReadData?: XPLMGetDatab_f, inWriteData?: XPLMSetDatab_f, inReadRefcon: any, inWriteRefcon: any): XPLMDataRef
 
 ---@class _G
 --- Use this routine to unregister any data accessors you may have registered.

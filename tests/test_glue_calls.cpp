@@ -47,20 +47,6 @@ std::vector<glue_function> const kFunctions = {
 #include "glue_calls.inc"
 };
 
-// Functions whose Lua header does not match the glue. The test does not call them until the header is
-// fixed. Remove a function from this list when its header is fixed.
-std::map<std::string, char const*, std::less<>> const kHeaderMismatch = {
-	{ "XPLMCheckMenuItemState", "the header declares a table result, but the glue returns the value" },
-	{ "XPLMGetPrefsPath", "the header declares a table result, but the glue returns the value" },
-	{ "XPLMIsCameraBeingControlled", "the header declares a table result, but the glue returns the value" },
-	{ "XPLMReadCameraPosition", "the header declares a table result, but the glue returns the struct" },
-	{ "XPLMGetDataRefInfo", "the header declares a table result, but the glue returns the struct" },
-	{ "XPLMFontGetMetrics", "the header declares a table result, but the glue returns the struct" },
-	{ "XPLMGetMETARForAirport", "the header declares a table result, but the glue returns the struct" },
-	{ "XPLMGetWeatherAtLocation", "the header declares a table result, but the glue returns the struct" },
-	{ "XPLMGetDataRefsByIndex", "the header declares a table result, but the glue fills a table argument" },
-};
-
 // Parameters that the glue reads as one character. The header declares them as strings.
 std::set<std::pair<std::string_view, std::string_view>> const kCharParams = {
 	{ "XPLMGetVirtualKeyDescription", "inVirtualKey" },
@@ -100,6 +86,23 @@ stub::arg const* find_arg(stub::call const& c, std::string const& name)
 	return nullptr;
 }
 
+// The only parameter of the call whose name starts with "out". Each XPLM function with a single output
+// names it so today. If one does not, the check of its result fails.
+std::optional<stub::arg> single_output(stub::call const& c)
+{
+	std::optional<stub::arg> found;
+	for (stub::arg const& a : c.args)
+	{
+		if (a.name.starts_with("out"))
+		{
+			if (found)
+				return std::nullopt;
+			found = a;
+		}
+	}
+	return found;
+}
+
 // A handle is a full userdata that holds the pointer.
 void* handle_at(lua_State* L, int idx)
 {
@@ -126,6 +129,21 @@ void check_param(stub::call const& c, glue_param const& p, int i)
 	case glue_kind::string: CHECK(a->text == string_arg(i)); break;
 	case glue_kind::boolean: CHECK(a->integer == 1); break;
 	case glue_kind::handle: CHECK(a->pointer == handle_arg(i)); break;
+	case glue_kind::none: break;
+	}
+}
+
+// Checks that the Lua value at idx has the type that the Lua header declares for result r.
+void check_annotated_type(lua_State* L, int idx, glue_result const& r)
+{
+	INFO("the header declares " << r.annotated << ", the value is a " << lua_typename(L, lua_type(L, idx)));
+	switch (r.kind)
+	{
+	case glue_kind::integer:
+	case glue_kind::number: CHECK(lua_type(L, idx) == LUA_TNUMBER); break;
+	case glue_kind::string: CHECK(lua_type(L, idx) == LUA_TSTRING); break;
+	case glue_kind::boolean: CHECK(lua_type(L, idx) == LUA_TBOOLEAN); break;
+	case glue_kind::handle: CHECK(lua_type(L, idx) == LUA_TUSERDATA); break;
 	case glue_kind::none: break;
 	}
 }
@@ -166,10 +184,19 @@ void check_output(lua_State* L, int idx, stub::arg const& a, glue_kind kind)
 		break;
 	case stub::kind::out_string:
 		// The stub writes a known text that fits the buffer. It does not write into a buffer of unknown size,
-		// and then the glue returns its empty buffer.
-		CHECK(lua_type(L, idx) == LUA_TSTRING);
-		if (lua_type(L, idx) == LUA_TSTRING)
-			CHECK(std::string(lua_tostring(L, idx)) == stub::out_string_value(a.position, a.size));
+		// and then the glue returns its empty buffer. A char[1] holds one byte, and the glue gives it back as
+		// an integer: here the terminator of the empty text, 0.
+		if (a.size == 1)
+		{
+			CHECK(lua_type(L, idx) == LUA_TNUMBER);
+			CHECK(lua_tonumber(L, idx) == 0);
+		}
+		else
+		{
+			CHECK(lua_type(L, idx) == LUA_TSTRING);
+			if (lua_type(L, idx) == LUA_TSTRING)
+				CHECK(std::string(lua_tostring(L, idx)) == stub::out_string_value(a.position, a.size));
+		}
 		break;
 	default:
 		FAIL_CHECK("the field names a parameter that is not an output");
@@ -222,10 +249,10 @@ TEST_CASE("Each XLua 2 function gives its arguments to XPLM and returns the resu
 	int called = 0, expected = 0;
 	std::vector<std::string> not_recorded;
 	for (glue_function const& f : kFunctions)
-		expected += (*f.skip == 0 && !kHeaderMismatch.contains(f.name));
+		expected += (*f.skip == 0);
 	for (glue_function const& f : kFunctions)
 	{
-		if (*f.skip || kHeaderMismatch.contains(f.name))
+		if (*f.skip)
 			continue;
 		INFO("function " << f.name);
 		stub::clear();
@@ -273,11 +300,22 @@ TEST_CASE("Each XLua 2 function gives its arguments to XPLM and returns the resu
 					continue;
 				lua_getfield(L, idx, r.field);
 				check_output(L, lua_gettop(L), *a, r.kind);
+				check_annotated_type(L, lua_gettop(L), r);
 				lua_pop(L, 1);
+			}
+			else if (c->result != stub::result_kind::none && r.index == 0)
+			{
+				check_return(L, idx, *c, r.kind);
+				check_annotated_type(L, idx, r);
 			}
 			else
 			{
-				check_return(L, idx, *c, r.kind);
+				// The glue gives back a single output as the value itself.
+				std::optional<stub::arg> const out = single_output(*c);
+				CHECK(out.has_value());
+				if (out)
+					check_output(L, idx, *out, r.kind);
+				check_annotated_type(L, idx, r);
 			}
 		}
 		lua_settop(L, top);
@@ -304,7 +342,7 @@ TEST_CASE("Each XLua 2 function with a boolean result gives false for zero")
 	int checked = 0;
 	for (glue_function const& f : kFunctions)
 	{
-		if (*f.skip || kHeaderMismatch.contains(f.name) || f.results.empty() || *f.results[0].field ||
+		if (*f.skip || f.results.empty() || *f.results[0].field ||
 			f.results[0].kind != glue_kind::boolean)
 			continue;
 		INFO("function " << f.name);
@@ -330,3 +368,27 @@ TEST_CASE("Each XLua 2 function with a boolean result gives false for zero")
 	host.finish();
 }
 
+
+// XPLMGetNavAidInfo writes one byte into outReg: 1 if the navaid is in the local area, else 0. It is not a
+// string. The script must get that value.
+TEST_CASE("XPLMGetNavAidInfo gives the outReg byte to the script")
+{
+	module_host host({ "sweep" });
+	lua_State* L = host.load("sweep")->get_interp();
+	int const top = lua_gettop(L);
+	stub::clear();
+	stub::arm("XPLMGetNavAidInfo");
+	stub::on_out_string("XPLMGetNavAidInfo", "outReg", [](char* outReg) { outReg[0] = 1; });
+
+	lua_getglobal(L, "XPLMGetNavAidInfo");
+	lua_pushinteger(L, 5);
+	REQUIRE(lua_pcall(L, 1, 1, 0) == 0);
+	REQUIRE(lua_istable(L, -1));
+	lua_getfield(L, -1, "outReg");
+	INFO("outReg is a " << lua_typename(L, lua_type(L, -1)));
+	CHECK(lua_type(L, -1) == LUA_TNUMBER);
+	CHECK(lua_tonumber(L, -1) == 1);
+	lua_settop(L, top);
+	stub::clear();
+	host.finish();
+}

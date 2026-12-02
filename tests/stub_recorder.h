@@ -141,13 +141,18 @@ public:
 			}
 			else if constexpr (std::is_integral_v<P> || std::is_enum_v<P>)
 			{
+				// The pointer can also give an optional input. Record its value before the write.
 				a.type = kind::out_integer;
+				if (value)
+					a.integer = static_cast<std::int64_t>(*value);
 				if (m_armed && value)
 					*value = static_cast<P>(out_integer(a.position));
 			}
 			else if constexpr (std::is_floating_point_v<P>)
 			{
 				a.type = kind::out_number;
+				if (value)
+					a.number = *value;
 				if (m_armed && value)
 					*value = static_cast<P>(out_number(a.position));
 			}

@@ -184,7 +184,7 @@ int XLuaGetNavAidInfo(lua_State* L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "outReg");
-	lua_pushstring(L, outReg);
+	lua_pushinteger(L, static_cast<unsigned char>(outReg[0]));
 	lua_settable(L, -3);
 
 	return 1;

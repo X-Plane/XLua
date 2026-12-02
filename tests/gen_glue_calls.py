@@ -5,7 +5,7 @@ Usage: gen_glue_calls.py <Lua header dir> <fake_xplm.cpp> <output .inc>
 
 The Lua headers in deploy/include declare each function that XLua registers, with LuaLS annotations:
 
-    ---@field XPLMGetNavAidInfo fun(inRef: XPLMNavRef): { outType: XPLMNavType, outID: string[] }
+    ---@field XPLMGetNavAidInfo fun(inRef: XPLMNavRef): { outType: XPLMNavType, outID: string }
 
 The script reads these annotations and resolves each type to a kind that the test can make or read:
 integer, number, string, boolean or handle. A function with a parameter of another kind (a callback, a
@@ -89,6 +89,13 @@ def kind_of(t, seen=()):
     return None
 
 
+def result_kind_of(t):
+    """The kind of a result type. A result that the header declares as userdata must be a handle."""
+    if t.strip().rstrip('?') == 'userdata':
+        return 'handle'
+    return kind_of(t)
+
+
 entries = []
 for name, rest in functions:
     end = close_paren(rest)
@@ -102,6 +109,8 @@ for name, rest in functions:
     params = []
     for p in split_top(params_text):
         pname, _, ptype = p.partition(':')
+        # An optional parameter has a "?" after its name. The test gives it a value.
+        pname = pname.strip().rstrip('?')
         kind = kind_of(ptype)
         if kind is None:
             skip = skip or f'parameter {pname.strip()} has the type {ptype.strip()}'
@@ -113,9 +122,9 @@ for name, rest in functions:
             if r.startswith('{'):
                 for field in split_top(r.strip()[1:-1]):
                     fname, _, ftype = field.partition(':')
-                    results.append((index, fname.strip(), kind_of(ftype), ftype.strip()))
+                    results.append((index, fname.strip(), result_kind_of(ftype), ftype.strip()))
             else:
-                results.append((index, '', kind_of(r), r))
+                results.append((index, '', result_kind_of(r), r))
     entries.append((name, params, results, skip))
 
 if len(entries) < 250:

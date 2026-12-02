@@ -85,7 +85,7 @@ local XPLMDataFileType = {
 --- The buffer you pass should be at least 512 characters long.  The path is returned using the
 --- current native or OS path conventions.
 ---
----@field XPLMGetSystemPath fun(): { outSystemPath: string[] }
+---@field XPLMGetSystemPath fun(): string
 
 ---@class _G
 --- This routine returns a full path to a file that is within X-Plane's preferences
@@ -95,7 +95,7 @@ local XPLMDataFileType = {
 --- The buffer you pass should be at least 512 characters long.  The path is returned using the
 --- current native or OS path conventions.
 ---
----@field XPLMGetPrefsPath fun(): { outPrefsPath: string[] }
+---@field XPLMGetPrefsPath fun(): string
 
 ---@class _G
 --- This routine returns a string with one char and a null terminator that is the directory
@@ -109,7 +109,7 @@ local XPLMDataFileType = {
 --- Loads a data file of a given type. Paths must be relative to the X-System folder.
 --- To clear the replay, pass a NULL file name (this is only valid with replay movies, not sit files).
 ---
----@field XPLMLoadDataFile fun(inFileType: XPLMDataFileType, inFilePath: string): boolean
+---@field XPLMLoadDataFile fun(inFileType: XPLMDataFileType, inFilePath?: string): boolean
 
 ---@class _G
 --- Saves the current situation or replay; paths are relative to the X-System folder.
@@ -187,7 +187,7 @@ local XPLMProLicenseStatus = {
 --- The most common use of this routine is to special-case around X-Plane version-specific
 --- behavior.
 ---
----@field XPLMGetVersions fun(): { outXPlaneVersion: userdata, outXPLMVersion: userdata, outHostID: XPLMHostApplicationID }
+---@field XPLMGetVersions fun(): { outXPlaneVersion: integer, outXPLMVersion: integer, outHostID: XPLMHostApplicationID }
 
 ---@class _G
 --- This routine returns the langauge the sim is running in.
