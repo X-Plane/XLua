@@ -33,10 +33,12 @@ void set_plugin_enabled(bool enabled);
 // The folder that XPLMGetSystemPath gives. It ends with a separator.
 void set_system_path(std::string const& path);
 
-// Moves the sim clock by dt seconds, then calls each flight loop that is due.
+// Moves the sim clock by dt seconds, sends the continue phase of each command that is held down, then calls
+// each flight loop that is due. A dt of zero is a paused sim: the frame period is zero.
 void run_frame(float dt = 0.05f);
 
-// Runs the begin and end phase of a command. Returns false if there is no command with this name.
+// Runs the begin, continue and end phase of a command, as XPLMCommandOnce does in X-Plane. Returns false if
+// there is no command with this name.
 bool command_once(char const* name);
 
 struct command_handler {
@@ -53,7 +55,11 @@ struct flight_loop {
 	XPLMCreateFlightLoop_t	params;
 	bool					destroyed = false;
 	bool					scheduled = false;
+	// A positive interval is in seconds (next_time), a negative interval is in frames (next_cycle). So a loop
+	// that runs each frame also runs in a frame of a paused sim, as in X-Plane.
+	bool					in_frames = false;
 	double					next_time = 0;
+	int						next_cycle = 0;
 };
 std::vector<flight_loop*> const& flight_loops();
 

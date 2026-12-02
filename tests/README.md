@@ -127,10 +127,15 @@ Rules:
   or window draw callbacks, as XPLM does. It always calls dataref accessors.
 - `XPLMFindDataRef` finds only registered datarefs and four sim datarefs: the sim time
   (`sim/time/total_running_time_sec`), the network time, the frame period and `sim/time/is_in_replay`.
-  The network time is the sim time, so the fake has one clock only.
+  The network time is the sim time, so the fake has one clock only. `fake::run_frame(0)` is a frame of a
+  paused sim.
 - The fake keeps the first registration of a dataref name, as XPLM does. A script that does not
   unregister its accessor in `XPluginDisable` gets the old accessor back after an enable.
 - The old flight loop API (`XPLMRegisterFlightLoopCallback`) is not faked.
+- As in X-Plane, `XPLMCommandBegin` and `XPLMCommandOnce` send the begin phase and then one continue phase
+  at once. A command is held down from `XPLMCommandBegin` to `XPLMCommandEnd`. While it is held, each frame
+  sends its continue phase, as XPLM does. The order of these phases and the flight loops in a frame is not
+  verified against X-Plane.
 - Windows keep the geometry that they were made with. Mouse, keyboard and texture functions are stubs.
 - `XPLMReturnString` keeps a copy of its string, as XPLM does. The weak stub would return null, and then a
   callback that returns a string would always give X-Plane its error value.
