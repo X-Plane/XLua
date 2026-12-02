@@ -18,7 +18,7 @@ int notify_cb_t::nilRefCount = -100;
 // can be destroyed after the static destructors run.
 static std::unordered_set<notify_cb_t const*>& s_live_callbacks = *new std::unordered_set<notify_cb_t const*>;
 
-notify_cb_t::notify_cb_t(lua_State* inL, int s) : L(inL), origRefconRegIndex(s)
+notify_cb_t::notify_cb_t(lua_State* inL, int s) : L(xlua_main_state(inL)), caller_L(inL), origRefconRegIndex(s)
 {
 	s_live_callbacks.insert(this);
 	slots.fill(LUA_REFNIL);
@@ -138,24 +138,24 @@ bool wrap_next_lua_func(std::shared_ptr<notify_cb_t> cb_record, int func_stack_i
 {
 	assert(slot >= 0 && slot < kMaxCallbackSlots);
 
-	if (!lua_isfunction(cb_record->L, func_stack_idx) && !lua_isnil(cb_record->L, func_stack_idx))
+	if (!lua_isfunction(cb_record->caller_L, func_stack_idx) && !lua_isnil(cb_record->caller_L, func_stack_idx))
 	{
 		std::string extra_msg = cb_typename + " callback must be a function or nil";
-		luaL_argerror(cb_record->L, func_stack_idx, extra_msg.c_str());
+		luaL_argerror(cb_record->caller_L, func_stack_idx, extra_msg.c_str());
 		return false;
 	}
 
-	if (!optional && lua_isnil(cb_record->L, func_stack_idx))
+	if (!optional && lua_isnil(cb_record->caller_L, func_stack_idx))
 	{
 		std::string extra_msg = cb_typename + " callback must be a function";
-		luaL_argerror(cb_record->L, func_stack_idx, extra_msg.c_str());
+		luaL_argerror(cb_record->caller_L, func_stack_idx, extra_msg.c_str());
 		return false;
 	}
 
 	// Now store the registry reference index into the callback array, in the given position.
 	assert(cb_record->slots[slot] == LUA_REFNIL);
-	lua_pushvalue(cb_record->L, func_stack_idx);
-	cb_record->slots[slot] = luaL_ref(cb_record->L, LUA_REGISTRYINDEX);
+	lua_pushvalue(cb_record->caller_L, func_stack_idx);
+	cb_record->slots[slot] = luaL_ref(cb_record->caller_L, LUA_REGISTRYINDEX);
 
 	return (cb_record->slots[slot] != LUA_REFNIL);
 }
@@ -326,44 +326,45 @@ static int vm_state_gc(lua_State* L)
 	return 0;
 }
 
-// Returns the state of L. If L has no state and create is true, this makes one.
-// Returns nullptr after lua_close destroyed the state.
-static xlua_vm_state* vm_state(lua_State* L, bool create)
+// Returns the state of L. xlua_init_interp makes it when the interpreter starts.
+// Returns nullptr after lua_close destroyed the state. That is legal, and quiet.
+// Returns nullptr if the host did not call xlua_init_interp. That is a plugin bug, and loud.
+static xlua_vm_state* vm_state(lua_State* L)
 {
 	lua_pushlightuserdata(L, &s_vm_state_key);
 	lua_rawget(L, LUA_REGISTRYINDEX);
 	auto** ud = static_cast<xlua_vm_state**>(lua_touserdata(L, -1));
 	lua_pop(L, 1);
-	if (ud != nullptr || !create)
-		return ud ? *ud : nullptr;
+	if (ud != nullptr)
+		return *ud;
 
-	lua_pushlightuserdata(L, &s_vm_state_key);
-	ud = static_cast<xlua_vm_state**>(lua_newuserdata(L, sizeof(xlua_vm_state*)));
-	*ud = nullptr;
-	lua_newtable(L);
-	lua_pushcfunction(L, vm_state_gc);
-	lua_setfield(L, -2, "__gc");
-	lua_setmetatable(L, -2);
-	lua_rawset(L, LUA_REGISTRYINDEX);
-	*ud = new xlua_vm_state(L);
-	return *ud;
+	assert(!"The host did not call xlua_init_interp on this interpreter.");
+	static bool s_reported = false;
+	if (!s_reported)
+	{
+		s_reported = true;
+		log_message(nullptr, "ERROR: XLua has no state for an interpreter. This is a plugin bug, not a script bug. Please report it.\n");
+	}
+	return nullptr;
 }
 
-void xlua_vm_state_attach(lua_State* L)
+lua_State* xlua_main_state(lua_State* L)
 {
-	vm_state(L, true);
+	xlua_vm_state const* vm = vm_state(L);
+	return vm != nullptr ? vm->L : L;
 }
 
 void xlua_vm_set_dead(lua_State* L)
 {
-	vm_state(L, true)->dead = true;
+	if (xlua_vm_state* vm = vm_state(L))
+		vm->dead = true;
 	// The timers of a dead interpreter can never run, so remove them now.
 	xlua_remove_timers_for_state(L);
 }
 
 bool xlua_vm_is_dead(lua_State* L)
 {
-	xlua_vm_state const* vm = vm_state(L, false);
+	xlua_vm_state const* vm = vm_state(L);
 	return vm != nullptr && vm->dead;
 }
 
@@ -381,7 +382,7 @@ void xlua_callback_shutdown(void)
 
 void xlua_callback_cleanup(lua_State* L)
 {
-	if (xlua_vm_state* vm = vm_state(L, false))
+	if (xlua_vm_state* vm = vm_state(L))
 		forget_all_callbacks(*vm);
 }
 
@@ -401,7 +402,7 @@ void xlua_remove_callback(notify_cb_t const* cb)
 	if (!s_live_callbacks.contains(cb))
 		return;
 
-	if (xlua_vm_state* vm = vm_state(cb->L, false))
+	if (xlua_vm_state* vm = vm_state(cb->L))
 	{
 		// Heterogeneous (C++20) lookup so the raw refcon pointer can find its owning shared_ptr.
 		auto it = vm->callbacks.find(cb);
@@ -417,7 +418,7 @@ void xlua_persist_userref(lua_State* L, std::shared_ptr<notify_cb_t> cb)
 	assert(cb);
 	assert(cb->get_capture() != notify_cb_t::kNeverPersist);
 
-	xlua_vm_state* vm = vm_state(L, true);
+	xlua_vm_state* vm = vm_state(L);
 	assert(vm);			// Null only inside lua_close, after the state is gone.
 	if (vm == nullptr)
 		return;
@@ -510,7 +511,33 @@ static int xlua_panic_handler(lua_State* L)
 	return 0;
 }
 
-void xlua_install_panic_handler(lua_State* L)
+void xlua_init_interp(lua_State* L)
 {
 	lua_atpanic(L, xlua_panic_handler);
+
+	// A second state would replace the first one in the registry, and the collection of the first one
+	// would remove the callbacks of the interpreter.
+	lua_pushlightuserdata(L, &s_vm_state_key);
+	lua_rawget(L, LUA_REGISTRYINDEX);
+	bool const has_state = !lua_isnil(L, -1);
+	lua_pop(L, 1);
+	assert(!has_state);
+	if (has_state)
+		return;
+
+	// The state keeps L as the main state of the interpreter.
+	lua_pushlightuserdata(L, &s_vm_state_key);
+	auto** ud = static_cast<xlua_vm_state**>(lua_newuserdata(L, sizeof(xlua_vm_state*)));
+	*ud = nullptr;
+	lua_newtable(L);
+	lua_pushcfunction(L, vm_state_gc);
+	lua_setfield(L, -2, "__gc");
+	lua_setmetatable(L, -2);
+	lua_rawset(L, LUA_REGISTRYINDEX);
+	*ud = new xlua_vm_state(L);
+}
+
+void xlua_install_panic_handler(lua_State* L)
+{
+	xlua_init_interp(L);
 }
