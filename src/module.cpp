@@ -388,7 +388,7 @@ module::module(
 #endif
 		return;
 	}
-	xlua_install_panic_handler(m_interp);
+	xlua_init_interp(m_interp);
 	luaL_openlibs(m_interp);
 
     xlua_pushuserdata(m_interp, this);
@@ -476,6 +476,13 @@ module::module(
 	}
 	
 	m_debug_proc = lua_pushtraceback(m_interp);
+	// The XLua 2 command handlers, timers and imgui windows find the handler in this global. The XLua 1
+	// timers use the same code, but they do not get the global here, so that their log does not change.
+	if (m_xlua_compat[0] >= 2)
+	{
+		xlua_pushuserdata(m_interp, m_debug_proc);
+		lua_setglobal(m_interp, "__debug_proc");
+	}
 	
 	/*
 	* Where do these numbers come from?
@@ -510,7 +517,8 @@ module::module(
 		lua_pop(m_interp, 1);
 	}
 
-	load_result = luaL_loadbuffer(m_interp, (const char*)linit.begin(), linit.size(), in_init_script.generic_string().c_str());
+	// Use the file name only. Lua keeps the first 45 characters of a long chunk name, so a full path hides "init.lua".
+	load_result = luaL_loadbuffer(m_interp, (const char*)linit.begin(), linit.size(), in_init_script.filename().generic_string().c_str());
 	if (fail_ctor(load_result, "load init script"))
 		return;
 
@@ -769,6 +777,7 @@ bool module::_XPluginStart(void)
 			{
 				log_message(xlua_log_level::error, m_interp, "XPluginStart did not return a boolean. Disabling this script.");
 			}
+			lua_pop(m_interp, 1);	// The return value.
 		}
 	}
 
@@ -812,6 +821,7 @@ bool module::_XPluginEnable(void)
 			{
 				log_message(xlua_log_level::error, m_interp, "XPluginEnable did not return a boolean. Disabling this script.");
 			}
+			lua_pop(m_interp, 1);	// The return value.
 		}
 	}
 

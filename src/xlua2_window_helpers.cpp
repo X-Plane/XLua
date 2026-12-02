@@ -32,10 +32,10 @@ extern "C" XPLMWindowID* Make_XPLMWindowID(lua_State* L, XPLMWindowID const& ini
 
 namespace {
 
-// Resolve a workable debug-proc stack index for fmt_pcall_stdvars in both the
-// XLua per-aircraft context (sets __module_ptr global) and the host-loaded
-// .lua test-plugin context (sets __debug_proc global directly). Returns 0 if
-// neither is present, which lua_pcall treats as "no traceback handler".
+// Resolve the traceback handler for fmt_pcall_stdvars from the __debug_proc
+// global. Both loaders set it: the host-loaded .lua plugin context, and the
+// XLua per-aircraft context for XLua 2 modules. Returns 0 if it is not
+// present, which means "no traceback handler".
 int find_debug_proc(lua_State* L) {
     lua_getglobal(L, "__debug_proc");
     int v = 0;
@@ -43,12 +43,6 @@ int find_debug_proc(lua_State* L) {
         if (int* p = static_cast<int*>(lua_touserdata(L, -1))) v = *p;
     }
     lua_pop(L, 1);
-    // (XLua per-aircraft path also sets up a traceback handler via the same
-    // lua_pushtraceback mechanism but stashes the index inside the module*;
-    // the auto-generated glue reads it via module::debug_proc_from_interp.
-    // We don't reach for that here because adding the module.h dependency
-    // would lock this file to the per-aircraft context only — and in
-    // practice 0 just means "no traceback", not a crash.)
     return v;
 }
 
@@ -193,7 +187,7 @@ extern "C" int XLuaCreateImguiWindow(lua_State* L) {
     apply_geometry(L, 1, p);
     p.contentType = xplm_WindowContentTypePanelGraphics;
 
-    auto* ctx = new window_ctx(L);
+    auto* ctx = new window_ctx(xlua_main_state(L));
     ctx->draw_cb = capture_field_func(L, 1, "drawWindowFunc");
     p.refcon = ctx;
     p.drawWindowFunc = ctx->draw_cb ? cb_draw : nullptr;
