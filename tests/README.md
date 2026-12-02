@@ -153,7 +153,7 @@ each one. When a defect in XLua 1 is found, add its shape here with a test.
 | Writes through XPLM of each type into a dataref of the script | XLua 1 datarefs of each type work from both sides; XLua 1 dataref shapes of aircraft scripts work from both sides |
 | Int, float, double, array and data datarefs of another plugin | XLua 1 datarefs of each type work from both sides; XLua 1 dataref shapes of aircraft scripts work from both sides |
 | An array element found by the name `<array>[<index>]` | XLua 1 dataref shapes of aircraft scripts work from both sides; XLua 1 scripts share datarefs in both load orders |
-| A whole Lua table assigned to an array dataref | XLua 1 dataref shapes of aircraft scripts work from both sides |
+| A whole Lua table assigned to an array dataref, also one that another plugin registered late | XLua 1 dataref shapes of aircraft scripts work from both sides; XLua 1 whole table assignment works for a late array dataref after a read |
 | Datarefs that another plugin registers after the scripts load | XLua 1 dataref shapes of aircraft scripts work from both sides |
 | A dataref that nobody registers | XLua 1 dataref shapes of aircraft scripts work from both sides |
 | Datarefs that one script creates and another script finds, in both load orders | XLua 1 scripts share datarefs in both load orders |
