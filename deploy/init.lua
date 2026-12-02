@@ -207,7 +207,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandStart(self.cmd)
@@ -216,7 +216,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandStop(self.cmd)
@@ -225,7 +225,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandOnce(self.cmd)

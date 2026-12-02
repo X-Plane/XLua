@@ -158,7 +158,7 @@ each one. When a defect in XLua 1 is found, add its shape here with a test.
 | A dataref that nobody registers | XLua 1 dataref shapes of aircraft scripts work from both sides |
 | Datarefs that one script creates and another script finds, in both load orders | XLua 1 scripts share datarefs in both load orders |
 | Command handlers with `(phase, duration)`, and the continue phase of a held command | XLua 1 command handlers and command objects work as aircraft use them |
-| `once`, `start` and `stop` of a command object | XLua 1 command handlers and command objects work as aircraft use them |
+| `once`, `start` and `stop` of a command object, also for a command that does not exist | XLua 1 command handlers and command objects work as aircraft use them; XLua 1 command objects of a missing command give an error that names it |
 | `replace_command` and `wrap_command` | XLua 1 datarefs and commands and timers work from both sides; XLua 1 command handlers and command objects work as aircraft use them |
 | `filter_command`, also after a reload | XLua 1 filter_command blocks a command while the filter returns false; A reload removes the XLua 1 filter_command handler before the script runs again |
 | The callouts, `IN_REPLAY` and `SIM_PERIOD` | XLua 1 callouts follow the aircraft and flight events; An XLua 1 script and an XLua 2 script start and run with no error |
