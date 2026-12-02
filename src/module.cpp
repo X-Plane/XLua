@@ -674,6 +674,7 @@ bool module::_XPluginStart(void)
 			{
 				log_message(m_interp, "XPluginStart did not return a boolean. Disabling this script.");
 			}
+			lua_pop(m_interp, 1);	// The return value.
 		}
 	}
 
@@ -717,6 +718,7 @@ bool module::_XPluginEnable(void)
 			{
 				log_message(m_interp, "XPluginEnable did not return a boolean. Disabling this script.");
 			}
+			lua_pop(m_interp, 1);	// The return value.
 		}
 	}
 
