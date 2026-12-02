@@ -108,10 +108,11 @@ add_executable(xlua_mobile_check
     ${PROJECT_SOURCE_DIR}/src/shared_xpfuncs.cpp
     ${PROJECT_SOURCE_DIR}/src/xptimers.cpp
     ${CMAKE_CURRENT_BINARY_DIR}/xplm_stubs.cpp
+    stub_recorder.cpp
     mobile/mobile_check.cpp
 )
 target_compile_definitions(xlua_mobile_check PRIVATE ${xlua_definitions} MOBILE=1)
-target_include_directories(xlua_mobile_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/mobile ${xlua_includes})
+target_include_directories(xlua_mobile_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/mobile ${xlua_includes} ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(xlua_mobile_check PRIVATE "${XLUA_TEST_LUAJIT}" ${CMAKE_DL_LIBS})
 if(UNIX AND NOT APPLE)
     target_link_libraries(xlua_mobile_check PRIVATE pthread)
