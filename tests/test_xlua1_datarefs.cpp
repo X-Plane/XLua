@@ -122,3 +122,25 @@ TEST_CASE("XLua 1 dataref shapes of aircraft scripts work from both sides")
 		XPLMUnregisterDataAccessor(d);
 	xlua.finish();
 }
+
+TEST_CASE("XLua 1 whole table assignment works for a late array dataref after a read")
+{
+	other_array<float, 3> unread = { { 1, 2, 3 } };
+	xlua_plugin xlua({ "xlua1_late_array" });
+	xlua.start_plugin();
+	XPLMDataRef late = register_floats("xluatest/other/late_floats", &late_floats);
+	XPLMDataRef late_unread = register_floats("xluatest/other/late_unread", &unread);
+	xlua.load_aircraft();
+	xlua.run_frames(1);
+	check_script_result("xlua1_late_array", 3);
+
+	CHECK(late_floats.values[0] == 50);
+	CHECK(late_floats.values[1] == 60);
+	CHECK(late_floats.values[2] == 7);
+	CHECK(unread.values[0] == 70);
+	CHECK(unread.values[1] == 2);
+
+	XPLMUnregisterDataAccessor(late);
+	XPLMUnregisterDataAccessor(late_unread);
+	xlua.finish();
+}
