@@ -35,7 +35,7 @@ add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/xplm_stubs.cpp
     COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/gen_xplm_stubs.py
             ${xplm_headers} ${CMAKE_CURRENT_BINARY_DIR}/xplm_stubs.cpp ${CMAKE_CXX_COMPILER} ${stub_flags}
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gen_xplm_stubs.py ${xplm_header_files}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gen_xplm_stubs.py ${CMAKE_CURRENT_SOURCE_DIR}/stub_recorder.h ${xplm_header_files}
     VERBATIM)
 
 add_executable(xlua_tests
@@ -43,6 +43,7 @@ add_executable(xlua_tests
     ${CMAKE_CURRENT_BINARY_DIR}/xplm_stubs.cpp
     catch2/catch_amalgamated.cpp
     fake_xplm.cpp
+    stub_recorder.cpp
     host.cpp
     test_arrays.cpp
     test_callback_records.cpp
