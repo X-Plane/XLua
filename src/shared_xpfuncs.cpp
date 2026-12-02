@@ -377,7 +377,7 @@ static xlua_vm_state* vm_state(lua_State* L)
 	if (!s_reported)
 	{
 		s_reported = true;
-		log_message(nullptr, "ERROR: XLua has no state for an interpreter. This is a plugin bug, not a script bug. Please report it.\n");
+		log_message(xlua_log_level::error, nullptr, "ERROR: XLua has no state for an interpreter. This is a plugin bug, not a script bug. Please report it.\n");
 	}
 	return nullptr;
 }

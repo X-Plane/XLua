@@ -112,8 +112,6 @@ xlua_timer* xlua_create_timer(lua_State *L, xlua_timer_f func, std::shared_ptr<n
 		? timer_retention::keep_until_cleanup
 		: timer_retention::release_when_idle;
 
-	// lua_close removes the timers of L through its XLua state.
-	xlua_vm_state_attach(L);
 	xlua_timer& nt = s_timers.emplace_back(func, ref, retention);
 
 	if (retention == timer_retention::release_when_idle && s_timers.size() > 1000)
