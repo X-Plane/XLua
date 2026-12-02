@@ -1,5 +1,5 @@
-// XLua 1 commands: handler phases and durations, the command object functions, and wrap_command on a
-// command of another plugin.
+// XLua 1 commands: handler phases and durations, the command object functions, and wrap_command and
+// filter_command on the commands of another plugin.
 
 #include "host.h"
 #include "fake_xplm.h"
@@ -56,5 +56,45 @@ TEST_CASE("XLua 1 command handlers and command objects work as aircraft use them
 
 	for (int i = 0; i < 2; ++i)
 		XPLMUnregisterCommandHandler(cmds[i], count_phases, 0, &counts[i]);
+	xlua.finish();
+}
+
+TEST_CASE("XLua 1 filter_command blocks a command while the filter returns false")
+{
+	xlua_plugin xlua({ "xlua1_filter" });
+	XPLMCommandRef cmd = XPLMCreateCommand("xluatest/other/filtered", "");
+	phase_counts counts;
+	XPLMRegisterCommandHandler(cmd, count_phases, 0, &counts);
+	xlua.start();
+	xlua.run_frames(3);
+	check_script_result("xlua1_filter", 2);
+
+	// The filter blocked the first once and let the second one pass.
+	CHECK(counts.begin == 1);
+	CHECK(counts.cont == 1);
+	CHECK(counts.end == 1);
+
+	XPLMUnregisterCommandHandler(cmd, count_phases, 0, &counts);
+	xlua.finish();
+}
+
+TEST_CASE("A reload removes the XLua 1 filter_command handler before the script runs again")
+{
+	xlua_plugin xlua({ "xlua1_filter" });
+	// The command of another plugin.
+	XPLMCreateCommand("xluatest/other/filtered", "");
+	xlua.start();
+	xlua.run_frames(1);
+	CHECK(fake::command_handler_count("xluatest/other/filtered") == 1);
+
+	// The disable closes the script, so XPLM must hold no handler of it.
+	xlua.disable();
+	CHECK(fake::command_handler_count("xluatest/other/filtered") == 0);
+
+	// The enable runs the script again. The command then reaches the filter of the new script only. A
+	// handler that stayed from the closed script would get a pointer to deleted memory here.
+	xlua.enable();
+	CHECK(fake::command_handler_count("xluatest/other/filtered") == 1);
+	REQUIRE(fake::command_once("xluatest/other/filtered"));
 	xlua.finish();
 }

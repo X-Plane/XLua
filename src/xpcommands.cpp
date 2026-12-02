@@ -27,6 +27,7 @@ int ResetState(XPLMCommandRef inCommand, XPLMCommandPhase inPhase, void* inRefco
 static int xlua_std_pre_handler(XPLMCommandRef c, XPLMCommandPhase phase, void* ref);
 static int xlua_std_main_handler(XPLMCommandRef c, XPLMCommandPhase phase, void* ref);
 static int xlua_std_post_handler(XPLMCommandRef c, XPLMCommandPhase phase, void* ref);
+static int xlua_std_pre_filter(XPLMCommandRef c, XPLMCommandPhase phase, void* ref);
 
 xlua_cmd::~xlua_cmd()
 {
@@ -36,6 +37,8 @@ xlua_cmd::~xlua_cmd()
 		XPLMUnregisterCommandHandler(m_cmd, xlua_std_main_handler, 1, this);
 	if (m_post_handler)
 		XPLMUnregisterCommandHandler(m_cmd, xlua_std_post_handler, 0, this);
+	if (m_filter_handler)
+		XPLMUnregisterCommandHandler(m_cmd, xlua_std_pre_filter, 1, this);
 }
 
 static std::list<xlua_cmd> s_cmds;
