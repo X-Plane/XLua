@@ -448,9 +448,8 @@ if XLuaMajorVersion == 1 then
 		return function(fname)
 			chunk = XLuaGetCode(fname)
 			if chunk == nil then
-				print("Error: unable to load the file '"..full_path.."' for dofile.")
-				print(debug.traceback())
-				print("")
+				-- XLuaGetCode wrote the syntax error to the log. Stop the caller, as XLua 1 always did.
+				error("unable to load the file '"..fname.."' for dofile.", 2)
 			else
 				setfenv(chunk,ns)
 				chunk()
