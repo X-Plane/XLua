@@ -4,7 +4,8 @@
 `SDK/XLua_glue`, and links them with a fake of the X-Plane plugin API (XPLM). The tests then run XLua as
 X-Plane does: they call the five plugin entry points, run frames, read datarefs and fire commands.
 
-- `gen_xplm_stubs.py` writes a weak no-op definition of each function in `SDK/CHeaders/XPLM`.
+- `gen_xplm_stubs.py` writes a weak definition of each function in `SDK/CHeaders/XPLM`. It records the call
+  and returns zero (see `stub_recorder.h`).
 - `fake_xplm.cpp` gives the real definitions that the tests need: the log, the clock, datarefs, commands,
   flight loops, windows and paths. They override the weak stubs.
 - `host.cpp` makes a temporary aircraft folder, starts XLua and does the checks that apply to all tests.
@@ -119,10 +120,14 @@ Rules:
 
 ## Limits of the fake XPLM
 
-- Each XPLM function that `fake_xplm.cpp` does not define is a weak stub. It does nothing and returns
+- Each XPLM function that `fake_xplm.cpp` does not define is a weak stub. It records the call and returns
   zero. Out parameters stay as they are. A plugin ID of zero is X-Plane itself, and a null handle can be
   a valid "not found" value, so check what XLua does with zero before you rely on a stub. To give a
   function behavior, define it in `fake_xplm.cpp`, and copy what XPLM does.
+- A test can arm a weak stub with `stub::arm`. An armed stub returns a known value and writes a known value
+  into each output parameter. It writes into a `char` buffer only if the header gives its size, and it does
+  not write into an array of strings. `stub::on_out_string` lets a test write into a `char` buffer.
+  `stub::last_call` gives a copy of the last call, with the arguments by the names of the C parameters.
 - There is one plugin. While it is disabled, the fake does not call its flight loops, command handlers
   or window draw callbacks, as XPLM does. It always calls dataref accessors.
 - `XPLMFindDataRef` finds only registered datarefs and four sim datarefs: the sim time
@@ -166,6 +171,25 @@ each one. When a defect in XLua 1 is found, add its shape here with a test.
 | `dofile` with shared globals, a subfolder, and a missing file | XLua 1 dofile runs the files of a script in its namespace; XLua 1 dofile of a missing file is an error that names the file |
 | Global tables of state, functions and datarefs, and `raw_table` | XLua 1 global tables keep fields and functions and raw tables stay plain |
 | `XLuaReloadOnFlightChange` | XLuaReloadOnFlightChange reloads the plugin at a new flight and not at the first one |
+
+## The generated XLua 2 test
+
+`gen_glue_calls.py` reads the Lua headers in `deploy/include` and lists each XLua 2 function with its Lua
+parameters and results. `test_glue_calls.cpp` calls each function with a different known value for each
+parameter, and checks that the XPLM stub got each value in the C parameter of the same name. The armed
+stub returns known values, and the test checks them in the results of the call. Each function that the
+test calls must reach its stub. A second test calls each function with a boolean result without arming
+its stub, and the result must be false. So the test checks each
+function that only converts its arguments and calls XPLM. When the glue or the headers change, the list
+changes with them.
+
+The test does not call these functions:
+- A function with a parameter that the test cannot make from the header: a callback, a struct table, an
+  array, `any` or `userdata`. Write a test for each such pattern.
+- A function that `fake_xplm.cpp` defines. Other tests check it with the behavior of the fake.
+- An XLua helper (`XLua...`). It has its own tests.
+- A function in `kHeaderMismatch`: its Lua header does not match the glue. Remove the function from that
+  list when its header is fixed.
 
 ## Run the Linux jobs on a Mac
 
