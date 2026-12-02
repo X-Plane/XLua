@@ -127,8 +127,9 @@ Rules:
   or window draw callbacks, as XPLM does. It always calls dataref accessors.
 - `XPLMFindDataRef` finds only registered datarefs and four sim datarefs: the sim time
   (`sim/time/total_running_time_sec`), the network time, the frame period and `sim/time/is_in_replay`.
-  The network time is the sim time, so the fake has one clock only. `fake::run_frame(0)` is a frame of a
-  paused sim.
+  The network time is the sim time, so the fake has one clock only. `fake::set_replay` sets the replay
+  flag, and `fake::run_frame(0)` is a frame of a paused sim. To test the datarefs of X-Plane or of another
+  plugin, register them in the test with `XPLMRegisterDataAccessor`. XLua cannot see a difference.
 - The fake keeps the first registration of a dataref name, as XPLM does. A script that does not
   unregister its accessor in `XPluginDisable` gets the old accessor back after an enable.
 - The old flight loop API (`XPLMRegisterFlightLoopCallback`) is not faked.
@@ -136,9 +137,34 @@ Rules:
   at once. A command is held down from `XPLMCommandBegin` to `XPLMCommandEnd`. While it is held, each frame
   sends its continue phase, as XPLM does. The order of these phases and the flight loops in a frame is not
   verified against X-Plane.
+- `XPLMReloadThisPlugin` does not reload the plugin. `fake::reload_calls()` counts the requests.
 - Windows keep the geometry that they were made with. Mouse, keyboard and texture functions are stubs.
 - `XPLMReturnString` keeps a copy of its string, as XPLM does. The weak stub would return null, and then a
   callback that returns a string would always give X-Plane its error value.
+
+## XLua 1 usage shapes
+
+Many aircraft scripts use XLua 1. These are the ways in which they use the API, and the tests that check
+each one. When a defect in XLua 1 is found, add its shape here with a test.
+
+| Shape | Test case |
+|---|---|
+| `create_dataref` of each type, with and without a handler | XLua 1 datarefs and commands and timers work from both sides; XLua 1 datarefs of each type work from both sides |
+| Writes through XPLM of each type into a dataref of the script | XLua 1 datarefs of each type work from both sides; XLua 1 dataref shapes of aircraft scripts work from both sides |
+| Int, float, double, array and data datarefs of another plugin | XLua 1 datarefs of each type work from both sides; XLua 1 dataref shapes of aircraft scripts work from both sides |
+| An array element found by the name `<array>[<index>]` | XLua 1 dataref shapes of aircraft scripts work from both sides; XLua 1 scripts share datarefs in both load orders |
+| A whole Lua table assigned to an array dataref | XLua 1 dataref shapes of aircraft scripts work from both sides |
+| Datarefs that another plugin registers after the scripts load | XLua 1 dataref shapes of aircraft scripts work from both sides |
+| A dataref that nobody registers | XLua 1 dataref shapes of aircraft scripts work from both sides |
+| Datarefs that one script creates and another script finds, in both load orders | XLua 1 scripts share datarefs in both load orders |
+| Command handlers with `(phase, duration)`, and the continue phase of a held command | XLua 1 command handlers and command objects work as aircraft use them |
+| `once`, `start` and `stop` of a command object | XLua 1 command handlers and command objects work as aircraft use them |
+| `replace_command` and `wrap_command` | XLua 1 datarefs and commands and timers work from both sides; XLua 1 command handlers and command objects work as aircraft use them |
+| The callouts, `IN_REPLAY` and `SIM_PERIOD` | XLua 1 callouts follow the aircraft and flight events; An XLua 1 script and an XLua 2 script start and run with no error |
+| Timers: interval, one shot, a timer that schedules or stops itself, a timer that is moved | XLua 1 datarefs and commands and timers work from both sides; XLua 1 timers reschedule and stop themselves as aircraft use them |
+| `dofile` with shared globals, a subfolder, and a missing file | XLua 1 dofile runs the files of a script in its namespace; XLua 1 dofile of a missing file is an error that names the file |
+| Global tables of state, functions and datarefs, and `raw_table` | XLua 1 global tables keep fields and functions and raw tables stay plain |
+| `XLuaReloadOnFlightChange` | XLuaReloadOnFlightChange reloads the plugin at a new flight and not at the first one |
 
 ## Run the Linux jobs on a Mac
 

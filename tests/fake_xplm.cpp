@@ -34,7 +34,9 @@ struct sim {
 	std::string					return_string;
 	size_t						return_string_calls = 0;
 	map_scale_args				map_scale;
+	bool						replay = false;
 	std::vector<XPLMCommandRef>	held_commands;
+	size_t						reload_calls = 0;
 };
 
 sim& S()
@@ -45,7 +47,7 @@ sim& S()
 
 float get_time(void*)			{ return static_cast<float>(S().time); }
 float get_frame_period(void*)	{ return S().frame_period; }
-int get_zero(void*)				{ return 0; }
+int get_replay(void*)			{ return S().replay ? 1 : 0; }
 
 dataref* find_dataref(char const* name)
 {
@@ -73,7 +75,7 @@ void add_sim_datarefs()
 	add_sim_dataref("sim/time/total_running_time_sec", xplmType_Float, nullptr, get_time);
 	add_sim_dataref("sim/network/misc/network_time_sec", xplmType_Float, nullptr, get_time);
 	add_sim_dataref("sim/operation/misc/frame_rate_period", xplmType_Float, nullptr, get_frame_period);
-	add_sim_dataref("sim/time/is_in_replay", xplmType_Int, get_zero, nullptr);
+	add_sim_dataref("sim/time/is_in_replay", xplmType_Int, get_replay, nullptr);
 }
 
 dataref* live(XPLMDataRef ref)
@@ -126,6 +128,8 @@ size_t log_count(std::string_view text)
 
 void set_plugin_enabled(bool enabled) { S().plugin_enabled = enabled; }
 void set_system_path(std::string const& path) { S().system_path = path; }
+void set_replay(bool replay) { S().replay = replay; }
+size_t reload_calls() { return S().reload_calls; }
 
 void run_frame(float dt)
 {
@@ -422,6 +426,9 @@ void XPLMCommandOnce(XPLMCommandRef cmd)
 	dispatch_command(cmd, xplm_CommandContinue);
 	dispatch_command(cmd, xplm_CommandEnd);
 }
+
+// The fake does not reload the plugin. It counts the requests.
+void XPLMReloadThisPlugin(int) { ++S().reload_calls; }
 
 // ─── Flight loops ───────────────────────────────────────────────────────────
 

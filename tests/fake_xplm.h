@@ -33,6 +33,12 @@ void set_plugin_enabled(bool enabled);
 // The folder that XPLMGetSystemPath gives. It ends with a separator.
 void set_system_path(std::string const& path);
 
+// The value of sim/time/is_in_replay. It is false at the start.
+void set_replay(bool replay);
+
+// The number of XPLMReloadThisPlugin calls. The fake does not reload the plugin.
+size_t reload_calls();
+
 // Moves the sim clock by dt seconds, sends the continue phase of each command that is held down, then calls
 // each flight loop that is due. A dt of zero is a paused sim: the frame period is zero.
 void run_frame(float dt = 0.05f);
