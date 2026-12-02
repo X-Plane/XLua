@@ -83,3 +83,14 @@ TEST_CASE("Without XLuaReloadOnFlightChange a new flight does not reload the plu
 	CHECK(fake::reload_calls() == 0);
 	xlua.finish();
 }
+
+TEST_CASE("XLua 1 helper functions work as documented")
+{
+	xlua_plugin xlua({ "xlua1_helpers" });
+	xlua.start();
+	xlua.run_frames(5);
+	check_script_result("xlua1_helpers", 9);
+	// print writes each value with its type name for the values that have no text.
+	CHECK(fake::log_count("(nil) true 1.5 text (table) ") == 1);
+	xlua.finish();
+}
