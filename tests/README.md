@@ -166,6 +166,7 @@ each one. When a defect in XLua 1 is found, add its shape here with a test.
 | `dofile` with shared globals, a subfolder, and a missing file | XLua 1 dofile runs the files of a script in its namespace; XLua 1 dofile of a missing file is an error that names the file |
 | Global tables of state, functions and datarefs, and `raw_table` | XLua 1 global tables keep fields and functions and raw tables stay plain |
 | `XLuaReloadOnFlightChange` | XLuaReloadOnFlightChange reloads the plugin at a new flight and not at the first one |
+| `get_timer_remaining`, `make_prop`, `real_table`, `print` and `dump`, and the timer functions for a function with no timer | XLua 1 helper functions work as documented |
 
 ## Run the Linux jobs on a Mac
 
