@@ -98,3 +98,12 @@ TEST_CASE("A reload removes the XLua 1 filter_command handler before the script 
 	REQUIRE(fake::command_once("xluatest/other/filtered"));
 	xlua.finish();
 }
+
+TEST_CASE("XLua 1 command objects of a missing command give an error that names it")
+{
+	xlua_plugin xlua({ "xlua1_missing_command" });
+	xlua.start();
+	xlua.run_frames(1);
+	check_script_result("xlua1_missing_command", 3);
+	xlua.finish();
+}
