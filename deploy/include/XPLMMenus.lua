@@ -104,7 +104,7 @@ local XPLMMenuCheck = {
 --- Important: you must pass a valid, non-empty menu title even if the menu is a submenu where
 --- the title is not visible.
 ---
----@field XPLMCreateMenu fun(inName: string, inParentMenu: XPLMMenuID, inParentItem: integer, inHandler: XPLMMenuHandler_f, inMenuRef: any): XPLMMenuID
+---@field XPLMCreateMenu fun(inName: string, inParentMenu: XPLMMenuID, inParentItem: integer, inHandler?: XPLMMenuHandler_f, inMenuRef: any): XPLMMenuID
 
 ---@class _G
 --- This function destroys a menu that you have created.  Use this to remove a submenu
@@ -165,7 +165,7 @@ local XPLMMenuCheck = {
 --- A menu item's check mark may be on or off, or a menu may
 --- not have an icon at all.
 ---
----@field XPLMCheckMenuItemState fun(inMenu: XPLMMenuID, index: integer): { outCheck: XPLMMenuCheck }
+---@field XPLMCheckMenuItemState fun(inMenu: XPLMMenuID, index: integer): XPLMMenuCheck
 
 ---@class _G
 --- Sets whether this menu item is enabled.  Items start out enabled.

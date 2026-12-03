@@ -178,9 +178,10 @@ each one. When a defect in XLua 1 is found, add its shape here with a test.
 `gen_glue_calls.py` reads the Lua headers in `deploy/include` and lists each XLua 2 function with its Lua
 parameters and results. `test_glue_calls.cpp` calls each function with a different known value for each
 parameter, and checks that the XPLM stub got each value in the C parameter of the same name. The armed
-stub returns known values, and the test checks them in the results of the call. Each function that the
-test calls must reach its stub. A second test calls each function with a boolean result without arming
-its stub, and the result must be false. So the test checks each
+stub returns known values, and the test checks them in the results of the call. It also checks that each
+result has the Lua type that the header declares. Each function that the test calls must reach its stub.
+A second test calls each function with a boolean result without arming its stub, and the result must be
+false. So the test checks each
 function that only converts its arguments and calls XPLM. When the glue or the headers change, the list
 changes with them.
 
@@ -189,8 +190,6 @@ The test does not call these functions:
   array, `any` or `userdata`. Write a test for each such pattern.
 - A function that `fake_xplm.cpp` defines. Other tests check it with the behavior of the fake.
 - An XLua helper (`XLua...`). It has its own tests.
-- A function in `kHeaderMismatch`: its Lua header does not match the glue. Remove the function from that
-  list when its header is fixed.
 
 ## Run the Linux jobs on a Mac
 
