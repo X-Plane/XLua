@@ -207,7 +207,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandStart(self.cmd)
@@ -216,7 +216,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandStop(self.cmd)
@@ -225,7 +225,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandOnce(self.cmd)
@@ -448,9 +448,8 @@ if XLuaMajorVersion == 1 then
 		return function(fname)
 			chunk = XLuaGetCode(fname)
 			if chunk == nil then
-				print("Error: unable to load the file '"..full_path.."' for dofile.")
-				print(debug.traceback())
-				print("")
+				-- XLuaGetCode wrote the syntax error to the log. Stop the caller, as XLua 1 always did.
+				error("unable to load the file '"..fname.."' for dofile.", 2)
 			else
 				setfenv(chunk,ns)
 				chunk()

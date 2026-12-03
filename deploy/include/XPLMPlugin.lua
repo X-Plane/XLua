@@ -74,7 +74,7 @@ require("XPLMSound")
 --- outSignature - a unique string that identifies this plug-in.
 --- outDescription - a human-readable description of this plug-in.
 ---
----@field XPLMGetPluginInfo fun(inPlugin: XPLMPluginID): { outName: string[], outFilePath: string[], outSignature: string[], outDescription: string[] }
+---@field XPLMGetPluginInfo fun(inPlugin: XPLMPluginID): { outName: string, outFilePath: string, outSignature: string, outDescription: string }
 
 
 -----------------------------------------------------------------------------
@@ -390,5 +390,5 @@ XPLM_MSG_PRO_LICENSE_CHANGED = 116
 --- This routine calls your enumerator callback once for each feature that this running version of X-Plane supports.
 --- Use this routine to determine all of the features that X-Plane can support. Callbacks are synchronous.
 ---
----@field XPLMEnumerateFeatures fun(inEnumerator: XPLMFeatureEnumerator_f, inRef: any)
+---@field XPLMEnumerateFeatures fun(inEnumerator?: XPLMFeatureEnumerator_f, inRef: any)
 

@@ -195,7 +195,7 @@ This returns true if the timer function will run at any time in the future.  It 
 
 `get_timer_remaining(func)`
 
-This returns the number of seconds remaining before the given timer function will be called. If the timer function has not been registered, false is returned.
+This returns the number of seconds remaining before the given timer function will be called. If the timer function has not been registered, 0 is returned. If the timer is not scheduled (for example, after `stop_timer`), -1 is returned.
 
 ### Debugging facilities
 
