@@ -168,7 +168,7 @@ each one. When a defect in XLua 1 is found, add its shape here with a test.
 | `filter_command`, also after a reload | XLua 1 filter_command blocks a command while the filter returns false; A reload removes the XLua 1 filter_command handler before the script runs again |
 | The callouts, `IN_REPLAY` and `SIM_PERIOD` | XLua 1 callouts follow the aircraft and flight events; An XLua 1 script and an XLua 2 script start and run with no error |
 | Timers: interval, one shot, a timer that schedules or stops itself, a timer that is moved | XLua 1 datarefs and commands and timers work from both sides; XLua 1 timers reschedule and stop themselves as aircraft use them |
-| `dofile` with shared globals, a subfolder, and a missing file | XLua 1 dofile runs the files of a script in its namespace; XLua 1 dofile of a missing file is an error that names the file |
+| `dofile` with shared globals, a subfolder, a missing file, and a file with a syntax error | XLua 1 dofile runs the files of a script in its namespace; XLua 1 dofile of a missing file is an error that names the file; XLua 1 dofile of a file with a syntax error is an error that names the file |
 | Global tables of state, functions and datarefs, and `raw_table` | XLua 1 global tables keep fields and functions and raw tables stay plain |
 | `XLuaReloadOnFlightChange` | XLuaReloadOnFlightChange reloads the plugin at a new flight and not at the first one |
 | `get_timer_remaining`, `make_prop`, `real_table`, `print` and `dump`, and the timer functions for a function with no timer | XLua 1 helper functions work as documented |
