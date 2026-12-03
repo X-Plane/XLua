@@ -60,9 +60,10 @@ These enums define the result of a decryption operation.
 
 </div>
 
-Lua only. Loads a store-managed file belonging to the same product as the calling
-plugin and returns its contents as a string. Path must be relative to the X-System
-folder. On failure returns nil and an error code.
+Lua only. Loads a store-managed file that belongs to the calling plugin and is located
+under the plugin's own folder (its plugins/<name>/ subtree) and returns its contents
+as a string. Path must be relative to the X-System folder. On failure returns nil and an
+error code.
 
 <div class="lua-code" markdown="1">
 <!-- hand-written binding; see the XLua docs -->
@@ -82,11 +83,12 @@ folder. On failure returns nil and an error code.
 
 </div>
 
-Checks whether a store-managed file belonging to the same product as the calling
-plugin is encrypted. Path must be relative to the X-System folder.
+Checks whether a store-managed file that belongs to the calling plugin and is
+located under the plugin's own folder (its plugins/<name>/ subtree) is
+encrypted. Path must be relative to the X-System folder.
 Returns 1 if the file is encrypted, 0 if it is not encrypted, and -1 on error
 (the calling plugin is not store-managed, the file is not a known store-managed
-file, or it does not belong to the same product as the calling plugin).
+file, or it is not under the calling plugin's own folder).
 
 <div class="lua-code" markdown="1">
 <pre><code class="language-lua">-- returns int -> assign to local/var

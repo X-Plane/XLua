@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <regex>
 #include <cassert>
 #include <string>
@@ -49,7 +50,7 @@ void add_xplm_to_interp(lua_State* L);
 	public:
 		xmap_class(std::filesystem::path const& in_file_name);
 		xmap_class(const string& in_file_name);
-		~xmap_class()				{ if (m_buffer != nullptr && m_deleter != nullptr) m_deleter(m_buffer); }
+		~xmap_class();
 		bool exists() const			{ return m_buffer != nullptr; }
 		char const* begin() const	{ return m_buffer; }
 		size_t size() const			{ return m_size; }
@@ -57,6 +58,7 @@ void add_xplm_to_interp(lua_State* L);
 		char *		 m_buffer;
 		size_t		 m_size;
 		void		 (*m_deleter)(void *);
+		bool		 m_wipe = false;
 	};
 #endif
 
@@ -911,40 +913,33 @@ xmap_class::xmap_class(const string& in_file_name) :
 	// not recognize as this product's listed content (-1) is refused (not plain-read).
 	if (XPLMIsStoreManagedPlugin())
 	{
-		void * buffer = nullptr;
-		int buffer_sz = 0;
+		// The receiver only copies; X-Plane erases decrypted data after it returns, the destructor erases the copy.
+		auto const receive = [](void const * data, int size, void * refcon) {
+			xmap_class * me = static_cast<xmap_class *>(refcon);
+			me->m_buffer = static_cast<char *>(malloc(static_cast<size_t>(size) + 1));
+			if (me->m_buffer == nullptr)
+				return;
+			if (size > 0)
+				memcpy(me->m_buffer, data, static_cast<size_t>(size));
+			me->m_buffer[size] = 0;
+			me->m_size = static_cast<size_t>(size);
+			me->m_deleter = free;
+			me->m_wipe = true;
+		};
 		int const encrypted = XPLMStoreIsEncrypted(in_file_name.c_str());
 		if (encrypted == 1)
 		{
 			// no fallback: a plain read of an encrypted file would yield ciphertext
-			if (XPLMStoreDecryptFile(in_file_name.c_str(), &buffer, &buffer_sz) == xplmDecrypt_Ok)
-			{
-				m_buffer = static_cast<char *>(buffer);
-				m_size = buffer_sz;
-				m_deleter = XPLMStoreFileFree;
-			}
-			return;
+			XPLMStoreDecryptFile(in_file_name.c_str(), receive, this);
 		}
-		if (encrypted == 0)
+		else if (encrypted == 0)
 		{
 			// no fallback on failure either - a plain read would bypass the integrity check
-			if (XPLMStoreLoadFile(in_file_name.c_str(), &buffer, &buffer_sz) != 1)
-				return;
-			if (buffer != nullptr)
-			{
-				m_buffer = static_cast<char *>(buffer);
-				m_size = buffer_sz;
-				m_deleter = XPLMStoreFileFree;
-				return;
-			}
-			// success with no buffer = empty file; the plain read below handles it
+			XPLMStoreLoadFile(in_file_name.c_str(), receive, this);
 		}
-		else
-		{
-			// encrypted == -1: not this product's listed content. A store-managed plugin loads only
-			// listed, verified code, so refuse rather than plain-read an unlisted/alien file.
-			return;
-		}
+		// encrypted == -1: not this product's listed content. A store-managed plugin loads only
+		// listed, verified code, so refuse rather than plain-read an unlisted/alien file.
+		return;
 	}
 
 #if IBM
@@ -968,6 +963,20 @@ xmap_class::xmap_class(const string& in_file_name) :
 
 		fclose(fi);
 	}
+}
+
+xmap_class::~xmap_class()
+{
+	if (m_buffer == nullptr)
+		return;
+	if (m_wipe)
+	{
+		volatile char * p = m_buffer;
+		for (size_t i = 0; i < m_size; ++i)
+			p[i] = 0;
+	}
+	if (m_deleter != nullptr)
+		m_deleter(m_buffer);
 }
 
 #endif

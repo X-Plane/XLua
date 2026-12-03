@@ -52,6 +52,37 @@ These enums define the result of a decryption operation.
 
 ---
 
+<div class="sym-block sym-callback" data-name="XPLMStoreFileReceiver_f" data-type="callback" markdown="1">
+
+<div class="sym-title-row" markdown="1">
+
+## XPLMStoreFileReceiver_f { .symbol-title }
+
+<span class="sym-badge badge-cb">callback</span> <span class="sym-badge badge-version">XPLM460</span>
+
+</div>
+
+Receives the contents of a file read by XPLMStoreDecryptFile() or XPLMStoreLoadFile().
+X-Plane calls it one time, before that function returns, also for an empty file
+(inSize is 0, inData can be NULL). inData is valid only during the call: copy the
+data you need. X-Plane erases decrypted data after the call.
+
+<div class="xplm-code" markdown="1">
+
+```cpp
+typedef void (* XPLMStoreFileReceiver_f)(
+                         const void *         inData,
+                         int                  inSize,
+                         void*                inRefcon
+                    );
+```
+
+</div>
+
+</div>
+
+---
+
 <div class="sym-block sym-function" data-name="XPLMStoreDecryptFile" data-type="function" markdown="1">
 
 <div class="sym-title-row" markdown="1">
@@ -62,24 +93,30 @@ These enums define the result of a decryption operation.
 
 </div>
 
-Decrypts a store-managed file belonging to the same product as the calling plugin.
+Decrypts a store-managed file that belongs to the calling plugin and is located
+under the plugin's own folder (its plugins/<name>/ subtree). A file outside
+that folder is not accessible, even if it belongs to the same product.
 Path must be relative to the X-System folder.
 Returns xplmDecrypt_Ok on success, another XPLMDecryptResult value on failure.
-On success outBuf is set to a pointer to the resulting buffer.
-Pass outBuf to XPLMStoreFileFree() when done.
+On success X-Plane calls inReceiver with the decrypted contents before
+this function returns. On failure inReceiver is not called.
 
 <div class="xplm-code" markdown="1">
 
 ```cpp
 XPLM_API int XPLMStoreDecryptFile(
                          const char *         inFilePath,
-                         void **              outBuf,    /* Can be NULL */
-                         int *                outBufSize    /* Can be NULL */
+                         XPLMStoreFileReceiver_f inReceiver,
+                         void*                inRefcon
                     );
 ```
 
 </div>
 
+
+**See associated types:**
+
+- [XPLMStoreFileReceiver_f](#xplmstorefilereceiver_f)
 </div>
 
 ---
@@ -94,50 +131,30 @@ XPLM_API int XPLMStoreDecryptFile(
 
 </div>
 
-Loads a store-managed file belonging to the same product as the calling plugin.
+Loads a store-managed file that belongs to the calling plugin and is located
+under the plugin's own folder (its plugins/<name>/ subtree). A file outside
+that folder is not accessible, even if it belongs to the same product.
 Path must be relative to the X-System folder.
-Returns 1 on success, 0 or a negative errno-style value on failure. On success
-outBuf is set to a pointer to the resulting buffer (left NULL for an empty file).
-Pass outBuf to XPLMStoreFileFree() when done.
+Returns 1 on success, 0 or a negative errno-style value on failure.
+On success X-Plane calls inReceiver with the file contents before
+this function returns. On failure inReceiver is not called.
 
 <div class="xplm-code" markdown="1">
 
 ```cpp
 XPLM_API int XPLMStoreLoadFile(
                          const char *         inFilePath,
-                         void **              outBuf,    /* Can be NULL */
-                         int *                outBufSize    /* Can be NULL */
+                         XPLMStoreFileReceiver_f inReceiver,
+                         void*                inRefcon
                     );
 ```
 
 </div>
 
-</div>
 
----
+**See associated types:**
 
-<div class="sym-block sym-function" data-name="XPLMStoreFileFree" data-type="function" markdown="1">
-
-<div class="sym-title-row" markdown="1">
-
-## XPLMStoreFileFree { .symbol-title }
-
-<span class="sym-badge badge-fn">function</span> <span class="sym-badge badge-version">XPLM460</span>
-
-</div>
-
-Frees the buffer allocated by XPLMStoreDecryptFile() or XPLMStoreLoadFile().
-
-<div class="xplm-code" markdown="1">
-
-```cpp
-XPLM_API void XPLMStoreFileFree(
-                         void *               inBuf    /* Can be NULL */
-                    );
-```
-
-</div>
-
+- [XPLMStoreFileReceiver_f](#xplmstorefilereceiver_f)
 </div>
 
 ---
@@ -152,11 +169,12 @@ XPLM_API void XPLMStoreFileFree(
 
 </div>
 
-Checks whether a store-managed file belonging to the same product as the calling
-plugin is encrypted. Path must be relative to the X-System folder.
+Checks whether a store-managed file that belongs to the calling plugin and is
+located under the plugin's own folder (its plugins/<name>/ subtree) is
+encrypted. Path must be relative to the X-System folder.
 Returns 1 if the file is encrypted, 0 if it is not encrypted, and -1 on error
 (the calling plugin is not store-managed, the file is not a known store-managed
-file, or it does not belong to the same product as the calling plugin).
+file, or it is not under the calling plugin's own folder).
 
 <div class="xplm-code" markdown="1">
 

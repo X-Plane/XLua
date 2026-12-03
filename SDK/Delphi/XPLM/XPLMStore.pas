@@ -69,20 +69,40 @@ TYPE
 
 {$IFDEF XPLM460}
    {
+    XPLMStoreFileReceiver_f
+    
+                    Receives the contents of a file read by
+                    XPLMStoreDecryptFile() or XPLMStoreLoadFile(). X-Plane
+                    calls it one time, before that function returns, also for
+                    an empty file (inSize is 0, inData can be NULL). inData is
+                    valid only during the call: copy the data you need. X-Plane
+                    erases decrypted data after the call.
+   }
+     XPLMStoreFileReceiver_f = PROCEDURE(
+                                    inData              : pointer;
+                                    inSize              : Integer;
+                                    inRefcon            : pointer); cdecl;    { Can be nil }
+{$ENDIF XPLM460}
+
+{$IFDEF XPLM460}
+   {
     XPLMStoreDecryptFile
     
-                    Decrypts a store-managed file belonging to the same product
-                    as the calling plugin. Path must be relative to the
-                    X-System folder. Returns xplmDecrypt_Ok on success, another
-                    XPLMDecryptResult value on failure. On success outBuf is
-                    set to a pointer to the resulting buffer. Pass outBuf to
-                    XPLMStoreFileFree() when done.
+                    Decrypts a store-managed file that belongs to the calling
+                    plugin and is located under the plugin's own folder (its
+                    plugins/<name>/ subtree). A file outside that folder is not
+                    accessible, even if it belongs to the same product. Path
+                    must be relative to the X-System folder. Returns
+                    xplmDecrypt_Ok on success, another XPLMDecryptResult value
+                    on failure. On success X-Plane calls inReceiver with the
+                    decrypted contents before this function returns. On failure
+                    inReceiver is not called.
    }
     { NOT thread-safe. Use ONLY from the main thread, in callbacks.                 }
    FUNCTION XPLMStoreDecryptFile(
                                         inFilePath          : XPLMString;
-                                        outBuf              : Ppointer;    { Can be nil }
-                                        outBufSize          : PInteger) : Integer;    { Can be nil }
+                                        inReceiver          : XPLMStoreFileReceiver_f;
+                                        inRefcon            : pointer) : Integer;    { Can be nil }
     cdecl; external XPLM_DLL;
 {$ENDIF XPLM460}
 
@@ -90,46 +110,37 @@ TYPE
    {
     XPLMStoreLoadFile
     
-                    Loads a store-managed file belonging to the same product as
-                    the calling plugin. Path must be relative to the X-System
-                    folder. Returns 1 on success, 0 or a negative errno-style
-                    value on failure. On success outBuf is set to a pointer to
-                    the resulting buffer (left NULL for an empty file). Pass
-                    outBuf to XPLMStoreFileFree() when done.
+                    Loads a store-managed file that belongs to the calling
+                    plugin and is located under the plugin's own folder (its
+                    plugins/<name>/ subtree). A file outside that folder is not
+                    accessible, even if it belongs to the same product. Path
+                    must be relative to the X-System folder. Returns 1 on
+                    success, 0 or a negative errno-style value on failure. On
+                    success X-Plane calls inReceiver with the file contents
+                    before this function returns. On failure inReceiver is not
+                    called.
    }
     { NOT thread-safe. Use ONLY from the main thread, in callbacks.                 }
    FUNCTION XPLMStoreLoadFile(
                                         inFilePath          : XPLMString;
-                                        outBuf              : Ppointer;    { Can be nil }
-                                        outBufSize          : PInteger) : Integer;    { Can be nil }
+                                        inReceiver          : XPLMStoreFileReceiver_f;
+                                        inRefcon            : pointer) : Integer;    { Can be nil }
     cdecl; external XPLM_DLL;
 {$ENDIF XPLM460}
 
-
-{$IFDEF XPLM460}
-   {
-    XPLMStoreFileFree
-    
-                    Frees the buffer allocated by XPLMStoreDecryptFile() or
-                    XPLMStoreLoadFile().
-   }
-    { NOT thread-safe. Use ONLY from the main thread, in callbacks.                 }
-   PROCEDURE XPLMStoreFileFree(
-                                        inBuf               : pointer);    { Can be nil }
-    cdecl; external XPLM_DLL;
-{$ENDIF XPLM460}
 
 {$IFDEF XPLM460}
    {
     XPLMStoreIsEncrypted
     
-                    Checks whether a store-managed file belonging to the same
-                    product as the calling plugin is encrypted. Path must be
+                    Checks whether a store-managed file that belongs to the
+                    calling plugin and is located under the plugin's own folder
+                    (its plugins/<name>/ subtree) is encrypted. Path must be
                     relative to the X-System folder. Returns 1 if the file is
                     encrypted, 0 if it is not encrypted, and -1 on error (the
                     calling plugin is not store-managed, the file is not a
-                    known store-managed file, or it does not belong to the same
-                    product as the calling plugin).
+                    known store-managed file, or it is not under the calling
+                    plugin's own folder).
    }
     { NOT thread-safe. Use ONLY from the main thread, in callbacks.                 }
    FUNCTION XPLMStoreIsEncrypted(
@@ -143,7 +154,6 @@ TYPE
 
 CONST
    XPLMStoreHostApiVersion = 0;
-
 
 
 

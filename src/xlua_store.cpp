@@ -5,10 +5,11 @@
 // takes or returns, update the XML too or the docs silently go stale.
 //
 // Registered as XLuaStoreLoadFile via the generated XLua_Register_glue.cpp.
-// Returns the file contents as a Lua string (or nil + error code); the C
-// buffer is freed here, which is why XPLMStoreFileFree has no Lua binding.
+// Returns the file contents as a Lua string (or nil + error code).
 
 #include <XPLMStore.h>
+
+#include <string>
 
 extern "C" {
 	#include <lauxlib.h>
@@ -18,9 +19,11 @@ extern "C" int XLuaStoreLoadFile(lua_State* L)
 {
 	char const* path = luaL_checkstring(L, 1);
 
-	void* buf = nullptr;
-	int buf_size = 0;
-	int res = XPLMStoreLoadFile(path, &buf, &buf_size);
+	// The receiver only copies: a Lua API call there could longjmp out through X-Plane.
+	std::string contents;
+	int res = XPLMStoreLoadFile(path, [](void const* data, int size, void* refcon) {
+		static_cast<std::string*>(refcon)->assign(static_cast<char const*>(data), static_cast<size_t>(size));
+	}, &contents);
 	if (res != 1)
 	{
 		lua_pushnil(L);
@@ -28,14 +31,6 @@ extern "C" int XLuaStoreLoadFile(lua_State* L)
 		return 2;
 	}
 
-	// success with no buffer = empty file
-	if (buf == nullptr)
-	{
-		lua_pushliteral(L, "");
-		return 1;
-	}
-
-	lua_pushlstring(L, static_cast<char const*>(buf), static_cast<size_t>(buf_size));
-	XPLMStoreFileFree(buf);
+	lua_pushlstring(L, contents.data(), contents.size());
 	return 1;
 }
