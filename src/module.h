@@ -11,7 +11,7 @@
 #ifndef module_h
 #define module_h
 
-#define XLUA_VERSION "2.0.1-r2"
+#define XLUA_VERSION "2.0.1-r1"
 
 #ifndef NOMINMAX
 	#define NOMINMAX
