@@ -342,7 +342,7 @@ extern "C" int XLuaReloadOnFlightChange(lua_State* L)
 {
 	// Informational, not an error — pass nullptr so log_message uses the "LUA I:"
 	// prefix (a non-null L makes it walk the stack and switch to "LUA E:").
-	log_message(nullptr, "Aircraft scripts will be fully reloaded when flight details change.");
+	log_message(nullptr, "Aircraft scripts will be fully reloaded when flight details change.\n");
 	xlua_cmd_mark_reload_on_change();
 	return 0;
 }
