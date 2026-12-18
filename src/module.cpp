@@ -22,6 +22,10 @@
 #include <string>
 #include <string_view>
 
+// Registers the generated XPLM lua glue (XLua_Register_glue.cpp) — the full
+// SDK surface on desktop, the mobile_compatible subset on mobile.
+void add_xplm_to_interp(lua_State* L);
+
 #if MOBILE
 	#include "xmap.h"
 	extern "C"
@@ -38,8 +42,6 @@
 		#include "../luajit/src/luajit.h"
 		#include "../luajit/src/lualib.h"
 	}
-
-	void add_xplm_to_interp(lua_State* L);
 
 	class	xmap_class {
 	public:
@@ -195,25 +197,25 @@ void profile_callback(void* data, lua_State* L, int samples, int vmstate)
 
 void module::start_profile(void)
 {
-	log_message(m_interp, "Lua profiler started in %s\n", get_log_path().c_str());
+	log_message(xlua_log_level::info, m_interp, "Lua profiler started in %s\n", get_log_path().c_str());
 	luaJIT_profile_start(m_interp, "li1", profile_callback, this);
 }
 
 void module::stop_profile(void)
 {
-	log_message(m_interp, "Lua profiler stopped in %s\n", get_log_path().c_str());
+	log_message(xlua_log_level::info, m_interp, "Lua profiler stopped in %s\n", get_log_path().c_str());
 	luaJIT_profile_stop(m_interp);
 }
 
 void module::dump_profile(void) const
 {
-	log_message(m_interp, "========================\n");
-	log_message(m_interp, "Profile for %s\n", m_log_path.c_str());
+	log_message(xlua_log_level::info, m_interp, "========================\n");
+	log_message(xlua_log_level::info, m_interp, "Profile for %s\n", m_log_path.c_str());
 	for (auto it = m_profile.begin(); it != m_profile.end(); ++it)
 	{
-		log_message(m_interp, "%s : %zu\n", it->first.c_str(), it->second);
+		log_message(xlua_log_level::info, m_interp, "%s : %zu\n", it->first.c_str(), it->second);
 	}
-	log_message(m_interp, "========================\n");
+	log_message(xlua_log_level::info, m_interp, "========================\n");
 }
 
 void module::set_jit_mode(bool enable)
@@ -234,12 +236,68 @@ bool module::get_jit_mode(void)
 	return is_enabled;
 }
 
+#if MOBILE
+// require() on mobile: the stock lua-path searcher fopens its candidates, which
+// cannot see mobile asset paths (iOS's CWD is not the bundle root, Android
+// assets live in the APK). This searcher makes the same package.path templates
+// work through the sim's xmap file layer instead. Installed at
+// package.loaders[2] — after preload, ahead of the stock searcher — in the v2
+// interp setup below.
+static int xmap_lua_path_searcher(lua_State* L)
+{
+	std::string mod_file = luaL_checkstring(L, 1);
+	for (auto& c : mod_file)
+		if (c == '.')
+			c = '/';
+
+	lua_getfield(L, LUA_GLOBALSINDEX, "package");
+	lua_getfield(L, -1, "path");
+	std::string search_path = lua_tostring(L, -1);
+	lua_pop(L, 2);
+
+	std::string misses;
+	size_t tpl_start = 0;
+	while (tpl_start <= search_path.size())
+	{
+		size_t tpl_end = search_path.find(';', tpl_start);
+		if (tpl_end == std::string::npos)
+			tpl_end = search_path.size();
+		std::string candidate = search_path.substr(tpl_start, tpl_end - tpl_start);
+		tpl_start = tpl_end + 1;
+		if (candidate.empty())
+			continue;
+
+		for (size_t q = candidate.find('?'); q != std::string::npos; q = candidate.find('?', q + mod_file.size()))
+			candidate.replace(q, 1, mod_file);
+
+		// Purely lexical ".."-folding (no file-system access): the include
+		// template contains "../.." which the Android in-APK asset lookup
+		// won't resolve on its own.
+		candidate = std::filesystem::path(candidate).lexically_normal().generic_string();
+
+		xmap_class chunk(candidate);
+		if (chunk.exists())
+		{
+			// A module we found but that fails to parse is an error to report,
+			// not a miss to keep searching past.
+			if (luaL_loadbuffer(L, reinterpret_cast<char const*>(chunk.begin()), chunk.size(), ("@" + candidate).c_str()) != 0)
+				lua_error(L);
+			return 1;
+		}
+		misses += "\n\tno xmap file '" + candidate + "'";
+	}
+
+	lua_pushstring(L, misses.c_str());
+	return 1;
+}
+#endif
+
 bool module::fail_ctor(int errcode, char const* what)
 {
 	if (errcode == 0)
 		return false;
 
-	std::string message = get_log_prefix('E') + "Error during " + what
+	std::string message = std::string("Error during ") + what
 						+ " '" + m_log_path + "' (error " + std::to_string(errcode) + ")";
 
 	if (m_interp != nullptr)
@@ -251,9 +309,13 @@ bool module::fail_ctor(int errcode, char const* what)
 		}
 	}
 
-	message += "\n";
+#if MOBILE
+	log_message(xlua_log_level::error, nullptr, "%s\n", message.c_str());
+#else
+	message = get_log_prefix('E') + message + "\n";
 	XPLMDebugString(message.c_str());
 	printf("%s", message.c_str());
+#endif
 
 	if (m_interp != nullptr)
 		mute();
@@ -266,7 +328,7 @@ void module::mute(void)
 	// callbacks before it failed, and XPLM holds refcons that point into this interpreter. They must
 	// stay valid until the plugin stops. A dead interpreter runs no more Lua code.
 	xlua_vm_set_dead(m_interp);
-	log_message(nullptr, "'%s' did not start. Its datarefs and commands stay registered, but do nothing until the scripts unload.\n",
+	log_message(xlua_log_level::error, nullptr, "'%s' did not start. Its datarefs and commands stay registered, but do nothing until the scripts unload.\n",
 				m_log_path.c_str());
 }
 
@@ -302,7 +364,7 @@ module::module(
 	{
 		if (!m_xlua_compat.init_from_string(hb_match[1].str()))
 		{
-			log_message(nullptr, "Unable to parse version '%s' in '%s'\n", hb_match[1].str().c_str(), m_log_path.c_str());
+			log_message(xlua_log_level::warn, nullptr, "Unable to parse version '%s' in '%s'\n", hb_match[1].str().c_str(), m_log_path.c_str());
 			fail_ctor(-1, "load module");
 			return;
 		}
@@ -310,7 +372,7 @@ module::module(
 
 	if (m_xlua_compat > sPluginVersion)
 	{
-		log_message(nullptr, "Script '%s' requires XLua %d.%d.%d or higher.\n", m_log_path.c_str(),
+		log_message(xlua_log_level::warn, nullptr, "Script '%s' requires XLua %d.%d.%d or higher.\n", m_log_path.c_str(),
 					m_xlua_compat[0], m_xlua_compat[1], m_xlua_compat[2]);
 		fail_ctor(-1, "Version too low");
 		return;
@@ -319,7 +381,11 @@ module::module(
 	m_interp = luaL_newstate();
 	if(m_interp == nullptr)
 	{
+#if MOBILE
+		log_message(xlua_log_level::error, nullptr, "Unable to set up Lua.");
+#else
 		XPLMDebugString("Unable to set up Lua.");
+#endif
 		return;
 	}
 	xlua_init_interp(m_interp);
@@ -335,11 +401,13 @@ module::module(
 	lua_setglobal(m_interp, "XLuaPluginVersion");
 
 	add_xlua_funcs_to_interp(m_interp, m_xlua_compat[0]);
-#if !MOBILE
 	if (m_xlua_compat[0] >= 2)
 	{
-		// XLua 2.x functions.
+		// XLua 2.x functions. On mobile the generated glue registers the
+		// mobile_compatible subset of the SDK; imgui and browser windows are
+		// desktop-only.
 		add_xplm_to_interp(m_interp);
+#if !MOBILE
 		LoadImguiBindings(m_interp);
 		register_xlua_imgui_text_inputs(m_interp);
 		// XLuaCreate/DestroyImguiWindow are now registered by
@@ -348,8 +416,36 @@ module::module(
 		// call has been removed. imgui text inputs stay hand-registered because
 		// their imgui table is created by LoadImguiBindings(), after the
 		// generated registration runs.
-	}
+#else
+		// Mobile doesn't ship the generated include/XPLM*.lua headers — they are
+		// EmmyLua doc stubs for IDE completion only; every binding they describe
+		// was just registered natively by add_xplm_to_interp(). Two searchers
+		// keep the desktop require() conventions working:
+		//   - at loaders[2], the xmap-backed path searcher so real modules load
+		//     through the sim file layer (the stock searcher fopens and cannot
+		//     see mobile asset paths);
+		//   - appended last, a fallback that tolerates any XPLM* require as a
+		//     no-op — LAST so a real XPLM*.lua file shipped by an aircraft still
+		//     wins, and only a require that would otherwise error lands here.
+		//     This deliberately covers desktop-only headers (XPLMCamera, …) so
+		//     shared scripts load unmodified.
+		int searcher_result = luaL_loadstring(m_interp, R"lua(
+			local xmap_searcher = ...
+			table.insert(package.loaders, 2, xmap_searcher)
+			table.insert(package.loaders, function(name)
+				if string.match(name, "^XPLM") then
+					return function() return true end
+				end
+				return "\n\tno XPLM doc stub on mobile (bindings are pre-registered)"
+			end))lua");
+		if (fail_ctor(searcher_result, "load searcher setup"))
+			return;
+		lua_pushcfunction(m_interp, xmap_lua_path_searcher);
+		searcher_result = lua_pcall(m_interp, 1, 0, 0);
+		if (fail_ctor(searcher_result, "install lua searchers"))
+			return;
 #endif
+	}
 
 	lua_getfield(m_interp, LUA_GLOBALSINDEX, "package");
 	lua_getfield(m_interp, -1, "path");
@@ -359,11 +455,16 @@ module::module(
 	{
 		cur_path += ";";
 	}
-	lua_pushstring(m_interp, (cur_path / m_path / "../../include/?.lua").generic_string().c_str());
+	// Plain string concat, NOT std::filesystem::operator/: cur_path is the whole
+	// ';'-joined search path, so path append either replaced it outright (m_path
+	// absolute — desktop) or glued a stray leading '/' onto the template (m_path
+	// relative — mobile, where paths are bundle-relative).
+	cur_path += (m_path / "../../include/?.lua").generic_string();
+	lua_pushstring(m_interp, cur_path.c_str());
 	lua_setfield(m_interp, -2, "path");
 	lua_pop(m_interp, 1); // Remove the package table from the stack
 
-	log_message(m_interp, "Running %s\n", m_log_path.c_str());
+	log_message(xlua_log_level::info, m_interp, "Running %s\n", m_log_path.c_str());
 
 	// Mobile devices like Android don't use a regular file system...they have a bundle of resources in-memory so
 	// we need to load the Lua script from an already allocated memory buffer.
@@ -403,14 +504,16 @@ module::module(
 	* 
 	*/
 
-	int load_result = luaL_loadstring(m_interp, "jit.opt.start(\"maxmcode=8192\", \"maxtrace=4096\", \"maxirconst=1500\", \"maxside=500\")");
+	// The `jit and jit.opt` guard keeps this quiet on interpreter-only builds (iOS
+	// forbids JIT, so LuaJIT ships without the jit.opt module there).
+	int load_result = luaL_loadstring(m_interp, "if jit and jit.opt then jit.opt.start(\"maxmcode=8192\", \"maxtrace=4096\", \"maxirconst=1500\", \"maxside=500\") end");
 	if (fail_ctor(load_result, "set jit defaults"))
 		return;
 	if (lua_pcall(m_interp, 0, 0, m_debug_proc) != 0)
 	{
 		// Not fatal - the script still runs, just without our tuning.
 		char const* jit_error = lua_tostring(m_interp, -1);
-		log_message(m_interp, "Unable to apply LuaJIT tuning: %s\n", jit_error ? jit_error : "unknown error");
+		log_message(xlua_log_level::warn, m_interp, "Unable to apply LuaJIT tuning: %s\n", jit_error ? jit_error : "unknown error");
 		lua_pop(m_interp, 1);
 	}
 
@@ -672,7 +775,7 @@ bool module::_XPluginStart(void)
 			}
 			else
 			{
-				log_message(m_interp, "XPluginStart did not return a boolean. Disabling this script.");
+				log_message(xlua_log_level::error, m_interp, "XPluginStart did not return a boolean. Disabling this script.");
 			}
 			lua_pop(m_interp, 1);	// The return value.
 		}
@@ -716,7 +819,7 @@ bool module::_XPluginEnable(void)
 			}
 			else
 			{
-				log_message(m_interp, "XPluginEnable did not return a boolean. Disabling this script.");
+				log_message(xlua_log_level::error, m_interp, "XPluginEnable did not return a boolean. Disabling this script.");
 			}
 			lua_pop(m_interp, 1);	// The return value.
 		}

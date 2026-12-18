@@ -26,6 +26,11 @@
 
 #include <cassert>
 
+#if MOBILE
+	#include "xmap.h"
+	#include "UTL_Debug_Log.h"
+#endif
+
 /*
 	TODO: figure out when we have to resync our datarefs
 	TODO: what if dref already registered before acf reload?  (maybe no harm?)
@@ -40,11 +45,17 @@ std::string const kDatarefCallbackSig("DatarefCallback");
 std::string const kFilterCallbackSig("FilterCallback");
 std::string const kCommandCallbackSig("CmdCallback");
 
+static int print_impl(lua_State* L, xlua_log_level level);
 static int l_my_print(lua_State* L);
 
 std::filesystem::path get_current_script_path(lua_State* L)
 {
 	return module::module_from_interp(L)->get_script_path();
+}
+
+int get_xlua_compat_major(lua_State* L)
+{
+	return module::module_from_interp(L)->get_required_version()[0];
 }
 
 namespace XLua1
@@ -65,7 +76,7 @@ namespace XLua1
 		if (result)
 		{
 			const char* err_msg = luaL_checkstring(L, 2);
-			log_message(L, "%s: %s\n", name, err_msg);
+			log_message(xlua_log_level::error, L, "%s: %s\n", name, err_msg);
 
 			return 0;
 		}
@@ -578,14 +589,21 @@ std::string get_log_prefix(char l)
 
 static int l_my_print(lua_State *L)
 {
+	return print_impl(L, xlua_log_level::debug);
+}
+
+static int print_impl(lua_State *L, [[maybe_unused]] xlua_log_level level)
+{
 	int nargs = lua_gettop(L);
 	module *me = module::module_from_interp(L);
 
+#if !MOBILE
 	std::string prefix = get_log_prefix();
 
 	// Unwieldy... but on the other hand, lua debug statements could in theory come from anywhere, from
 	// several different instances of xlua at the same time so the full path probably is needed.
 	XPLMDebugString((prefix + me->get_log_path() + "\n").c_str());
+#endif
 
 	std::string output;
 	char num_buf[128];
@@ -623,11 +641,15 @@ static int l_my_print(lua_State *L)
 		output += " ";
 	}
 
+#if MOBILE
+	write_sim_log(level, me->get_log_path() + "\n" + output);
+#else
 	// Keep the console output too.
 	puts(output.c_str());
 
 	output += "\n";
 	XPLMDebugString((prefix + output).c_str());
+#endif
 
 	return 0;
 }
@@ -645,10 +667,26 @@ static int dofile(lua_State* L)
 	{
 		const char* file = luaL_checkstring(L, 1);
 
+#if MOBILE
+		// Mobile asset paths are invisible to fopen (iOS's CWD is not the bundle
+		// root, Android assets live in the APK), so load through the sim's xmap
+		// file layer. The path join is lexical only — std::filesystem file-system
+		// queries don't work on mobile assets. Unlike the desktop branch below,
+		// a missing or broken file raises (stock-dofile semantics): silently
+		// skipped scripts are miserable to debug on mobile.
+		std::string full_path = (mod->get_script_path() / file).generic_string();
+		xmap_class chunk(full_path);
+		if (!chunk.exists())
+			return luaL_error(L, "dofile: cannot open %s", full_path.c_str());
+		if (luaL_loadbuffer(L, reinterpret_cast<char const*>(chunk.begin()), chunk.size(), ("@" + full_path).c_str()) != 0)
+			lua_error(L);
+		lua_call(L, 0, 0);
+#else
 		std::filesystem::path fullPath(mod->get_script_path());
 		fullPath = std::filesystem::absolute(fullPath / file);
 
 		luaL_dofile(L, fullPath.generic_string().c_str());
+#endif
 	}
 
 	return 0;
