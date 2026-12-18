@@ -382,9 +382,9 @@ module::module(
 	if(m_interp == nullptr)
 	{
 #if MOBILE
-		log_message(xlua_log_level::error, nullptr, "Unable to set up Lua.");
+		log_message(xlua_log_level::error, nullptr, "Unable to set up Lua.\n");
 #else
-		XPLMDebugString("Unable to set up Lua.");
+		XPLMDebugString("Unable to set up Lua.\n");
 #endif
 		return;
 	}

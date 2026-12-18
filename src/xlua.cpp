@@ -602,9 +602,9 @@ PLUGIN_API int XPluginStart(
 	if (!sPluginVersion.init_from_string(XLUA_VERSION))
 	{
 #if MOBILE
-		log_message(xlua_log_level::error, nullptr, "XLua was unable to parse its own version string!");
+		log_message(xlua_log_level::error, nullptr, "XLua was unable to parse its own version string!\n");
 #else
-		XPLMDebugString("XLua was unable to parse its own version string!");
+		XPLMDebugString("XLua was unable to parse its own version string!\n");
 #endif
 		return 0;
 	}
