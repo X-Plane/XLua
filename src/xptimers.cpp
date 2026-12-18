@@ -102,7 +102,7 @@ xlua_timer* xlua_create_timer(lua_State *L, xlua_timer_f func, std::shared_ptr<n
 {
 	if (xlua_find_timer(L, func, ref) != nullptr)
 	{
-		log_message(xlua_log_level::error, L, "ERROR: timer already exists.");
+		log_message(xlua_log_level::error, L, "ERROR: timer already exists.\n");
 		return nullptr;
 	}
 
@@ -126,7 +126,7 @@ void xlua_run_timer(lua_State* L, xlua_timer * t, double delay, double repeat)
 {
 	if (std::find_if(s_timers.cbegin(), s_timers.cend(), [t](xlua_timer const& st) {return t == &st; }) == s_timers.cend())
 	{
-		log_message(xlua_log_level::error, L, "ERROR: unknown timer was requested to run.");
+		log_message(xlua_log_level::error, L, "ERROR: unknown timer was requested to run.\n");
 		return;
 	}
 
@@ -144,7 +144,7 @@ int xlua_is_timer_scheduled(lua_State* L, xlua_timer* t)
 
 	if (std::find_if(s_timers.cbegin(), s_timers.cend(), [t](xlua_timer const& st) {return t == &st; }) == s_timers.cend())
 	{
-		log_message(xlua_log_level::error, L, "ERROR: unknown timer schedule was queried.");
+		log_message(xlua_log_level::error, L, "ERROR: unknown timer schedule was queried.\n");
 		return 0;
 	}
 
@@ -356,7 +356,7 @@ extern "C" int XLuaReloadOnFlightChange(lua_State* L)
 {
 	// Informational, not an error — pass nullptr so log_message uses the "LUA I:"
 	// prefix (a non-null L makes it walk the stack and switch to "LUA E:").
-	log_message(xlua_log_level::info, nullptr, "Aircraft scripts will be fully reloaded when flight details change.");
+	log_message(xlua_log_level::info, nullptr, "Aircraft scripts will be fully reloaded when flight details change.\n");
 	xlua_cmd_mark_reload_on_change();
 	return 0;
 }

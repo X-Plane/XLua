@@ -382,9 +382,9 @@ module::module(
 	if(m_interp == nullptr)
 	{
 #if MOBILE
-		log_message(xlua_log_level::error, nullptr, "Unable to set up Lua.");
+		log_message(xlua_log_level::error, nullptr, "Unable to set up Lua.\n");
 #else
-		XPLMDebugString("Unable to set up Lua.");
+		XPLMDebugString("Unable to set up Lua.\n");
 #endif
 		return;
 	}
@@ -775,7 +775,7 @@ bool module::_XPluginStart(void)
 			}
 			else
 			{
-				log_message(xlua_log_level::error, m_interp, "XPluginStart did not return a boolean. Disabling this script.");
+				log_message(xlua_log_level::error, m_interp, "XPluginStart did not return a boolean. Disabling this script.\n");
 			}
 			lua_pop(m_interp, 1);	// The return value.
 		}
@@ -819,7 +819,7 @@ bool module::_XPluginEnable(void)
 			}
 			else
 			{
-				log_message(xlua_log_level::error, m_interp, "XPluginEnable did not return a boolean. Disabling this script.");
+				log_message(xlua_log_level::error, m_interp, "XPluginEnable did not return a boolean. Disabling this script.\n");
 			}
 			lua_pop(m_interp, 1);	// The return value.
 		}
