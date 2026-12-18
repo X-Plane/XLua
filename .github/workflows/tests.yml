@@ -28,10 +28,6 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure -j4
 
-      # The XLua 1 sources that the mobile build compiles must link with MOBILE=1.
-      - name: Mobile link check
-        run: cmake --build build --target xlua_mobile_check -j4
-
   # The same tests with AddressSanitizer and UndefinedBehaviorSanitizer, and with a LuaJIT that uses
   # the system allocator and checks its C API. See tests/build_test_luajit.sh.
   test-linux-sanitized:

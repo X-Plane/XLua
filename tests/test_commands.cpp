@@ -35,19 +35,20 @@ TEST_CASE("The return value of a command handler decides if the command goes on"
 	xlua_plugin xlua({ "command_bindings" });
 	xlua.start();
 
+	// command_once sends three phases: begin, continue and end. Each phase that goes on reaches the handler.
 	// As for a C handler: true lets the command go on, and false stops it. nil is false.
-	CHECK(calls_after("xluatest/commands/returns_true") == 2);
+	CHECK(calls_after("xluatest/commands/returns_true") == 3);
 	CHECK(calls_after("xluatest/commands/returns_false") == 0);
 	CHECK(calls_after("xluatest/commands/returns_nil") == 0);
 
 	// As in Lua, each other value is true, also 0. None of them is a warning.
-	CHECK(calls_after("xluatest/commands/returns_zero") == 2);
-	CHECK(calls_after("xluatest/commands/returns_table") == 2);
+	CHECK(calls_after("xluatest/commands/returns_zero") == 3);
+	CHECK(calls_after("xluatest/commands/returns_table") == 3);
 	CHECK(fake::log_count("warn: lua callback") == 0);
 
 	// A handler with an error must not stop the command for all other handlers.
-	CHECK(calls_after("xluatest/commands/raises_error") == 2);
-	CHECK(fake::log_count("this handler fails on purpose") == 2);
+	CHECK(calls_after("xluatest/commands/raises_error") == 3);
+	CHECK(fake::log_count("this handler fails on purpose") == 3);
 	xlua.finish();
 }
 

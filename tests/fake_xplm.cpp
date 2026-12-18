@@ -34,6 +34,9 @@ struct sim {
 	std::string					return_string;
 	size_t						return_string_calls = 0;
 	map_scale_args				map_scale;
+	bool						replay = false;
+	std::vector<XPLMCommandRef>	held_commands;
+	size_t						reload_calls = 0;
 };
 
 sim& S()
@@ -44,7 +47,7 @@ sim& S()
 
 float get_time(void*)			{ return static_cast<float>(S().time); }
 float get_frame_period(void*)	{ return S().frame_period; }
-int get_zero(void*)				{ return 0; }
+int get_replay(void*)			{ return S().replay ? 1 : 0; }
 
 dataref* find_dataref(char const* name)
 {
@@ -72,7 +75,7 @@ void add_sim_datarefs()
 	add_sim_dataref("sim/time/total_running_time_sec", xplmType_Float, nullptr, get_time);
 	add_sim_dataref("sim/network/misc/network_time_sec", xplmType_Float, nullptr, get_time);
 	add_sim_dataref("sim/operation/misc/frame_rate_period", xplmType_Float, nullptr, get_frame_period);
-	add_sim_dataref("sim/time/is_in_replay", xplmType_Int, get_zero, nullptr);
+	add_sim_dataref("sim/time/is_in_replay", xplmType_Int, get_replay, nullptr);
 }
 
 dataref* live(XPLMDataRef ref)
@@ -86,6 +89,14 @@ dataref* writable(XPLMDataRef ref)
 {
 	dataref* d = live(ref);
 	return (d != nullptr && d->writable) ? d : nullptr;
+}
+
+// Sets the next run of a flight loop. A positive interval is in seconds, a negative interval is in frames.
+void schedule(flight_loop* l, float interval)
+{
+	l->in_frames = (interval < 0);
+	l->next_time = S().time + (interval > 0 ? interval : 0);
+	l->next_cycle = S().cycle + static_cast<int>(interval < 0 ? -interval : 0);
 }
 
 // Calls the handlers of one phase. As in XPLM, a handler that returns 0 stops the command.
@@ -117,6 +128,8 @@ size_t log_count(std::string_view text)
 
 void set_plugin_enabled(bool enabled) { S().plugin_enabled = enabled; }
 void set_system_path(std::string const& path) { S().system_path = path; }
+void set_replay(bool replay) { S().replay = replay; }
+size_t reload_calls() { return S().reload_calls; }
 
 void run_frame(float dt)
 {
@@ -125,12 +138,18 @@ void run_frame(float dt)
 	++S().cycle;
 	if (!S().plugin_enabled)
 		return;
+	// As in X-Plane, each command that is held down gets its continue phase one time in each frame. The order
+	// of this and the flight loops in a frame is not verified against X-Plane.
+	std::vector<XPLMCommandRef> const held = S().held_commands;
+	for (XPLMCommandRef cmd : held)
+		dispatch_command(cmd, xplm_CommandContinue);
 	// A callback can create flight loops, so walk by index and do not run the new ones in this frame.
 	size_t const count = S().loops.size();
 	for (size_t i = 0; i < count; ++i)
 	{
 		flight_loop* l = S().loops[i];
-		if (l->destroyed || !l->scheduled || l->next_time > S().time + 1e-6)
+		bool const due = l->in_frames ? S().cycle >= l->next_cycle : l->next_time <= S().time + 1e-6;
+		if (l->destroyed || !l->scheduled || !due)
 			continue;
 		float const r = l->params.callbackFunc(dt, dt, S().cycle, l->params.refcon);
 		if (l->destroyed)
@@ -138,7 +157,7 @@ void run_frame(float dt)
 		if (r == 0)
 			l->scheduled = false;
 		else
-			l->next_time = S().time + (r > 0 ? r : -r * dt);
+			schedule(l, r);
 	}
 }
 
@@ -357,9 +376,15 @@ XPLMCommandRef XPLMCreateCommand(char const* name, char const*)
 	return S().commands.back();
 }
 
+// As in XPLM, a new "before" handler runs first, and a new "after" handler runs last.
 void XPLMRegisterCommandHandler(XPLMCommandRef cmd, XPLMCommandCallback_f func, int before, void* refcon)
 {
-	S().handlers.push_back({ cmd, func, before != 0, refcon });
+	auto& h = S().handlers;
+	command_handler const handler = { cmd, func, before != 0, refcon };
+	if (before)
+		h.insert(h.begin(), handler);
+	else
+		h.push_back(handler);
 }
 
 // As in XPLM, this removes the handler only if all four values match.
@@ -374,14 +399,36 @@ void XPLMUnregisterCommandHandler(XPLMCommandRef cmd, XPLMCommandCallback_f func
 		h.erase(it);
 }
 
-void XPLMCommandBegin(XPLMCommandRef cmd) { dispatch_command(cmd, xplm_CommandBegin); }
-void XPLMCommandEnd(XPLMCommandRef cmd) { dispatch_command(cmd, xplm_CommandEnd); }
+// A command is held down from XPLMCommandBegin to XPLMCommandEnd. run_frame sends the continue phases.
+// As in X-Plane, the begin of a command sends the begin phase and then one continue phase at once.
+void XPLMCommandBegin(XPLMCommandRef cmd)
+{
+	// As in XPLM, a command that is already held stays held one time.
+	auto& h = S().held_commands;
+	if (std::find(h.begin(), h.end(), cmd) == h.end())
+		h.push_back(cmd);
+	dispatch_command(cmd, xplm_CommandBegin);
+	dispatch_command(cmd, xplm_CommandContinue);
+}
+
+void XPLMCommandEnd(XPLMCommandRef cmd)
+{
+	auto& h = S().held_commands;
+	auto it = std::find(h.begin(), h.end(), cmd);
+	if (it != h.end())
+		h.erase(it);
+	dispatch_command(cmd, xplm_CommandEnd);
+}
 
 void XPLMCommandOnce(XPLMCommandRef cmd)
 {
 	dispatch_command(cmd, xplm_CommandBegin);
+	dispatch_command(cmd, xplm_CommandContinue);
 	dispatch_command(cmd, xplm_CommandEnd);
 }
+
+// The fake does not reload the plugin. It counts the requests.
+void XPLMReloadThisPlugin(int) { ++S().reload_calls; }
 
 // ─── Flight loops ───────────────────────────────────────────────────────────
 
@@ -404,7 +451,8 @@ void XPLMScheduleFlightLoop(XPLMFlightLoopID id, float interval, int)
 	if (l == nullptr || l->destroyed)
 		return;
 	l->scheduled = (interval != 0);
-	l->next_time = S().time + (interval > 0 ? interval : (-interval - 1) * S().frame_period);
+	if (l->scheduled)
+		schedule(l, interval);
 }
 
 // ─── Windows ────────────────────────────────────────────────────────────────

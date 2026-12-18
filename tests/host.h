@@ -34,6 +34,12 @@ public:
 
 	// XPluginStart and XPluginEnable, then the messages that X-Plane sends when it loads the aircraft.
 	void start();
+	// The two halves of start(), for a test that does something between them: XPluginStart and XPluginEnable,
+	// then the messages of the aircraft load.
+	void start_plugin();
+	void load_aircraft();
+	// Sends a message from X-Plane to the plugin.
+	void send_message(int message, void* param = nullptr);
 	void enable();
 	void disable();
 	void run_frames(int count);

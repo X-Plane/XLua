@@ -27,6 +27,7 @@ int ResetState(XPLMCommandRef inCommand, XPLMCommandPhase inPhase, void* inRefco
 static int xlua_std_pre_handler(XPLMCommandRef c, XPLMCommandPhase phase, void* ref);
 static int xlua_std_main_handler(XPLMCommandRef c, XPLMCommandPhase phase, void* ref);
 static int xlua_std_post_handler(XPLMCommandRef c, XPLMCommandPhase phase, void* ref);
+static int xlua_std_pre_filter(XPLMCommandRef c, XPLMCommandPhase phase, void* ref);
 
 xlua_cmd::~xlua_cmd()
 {
@@ -36,6 +37,8 @@ xlua_cmd::~xlua_cmd()
 		XPLMUnregisterCommandHandler(m_cmd, xlua_std_main_handler, 1, this);
 	if (m_post_handler)
 		XPLMUnregisterCommandHandler(m_cmd, xlua_std_post_handler, 0, this);
+	if (m_filter_handler)
+		XPLMUnregisterCommandHandler(m_cmd, xlua_std_pre_filter, 1, this);
 }
 
 static std::list<xlua_cmd> s_cmds;
@@ -165,7 +168,7 @@ xlua_cmd* xlua_create_cmd(lua_State* L, const char * name, const char * desc)
 		{
 			if (i.m_ours)
 			{
-				log_message(L, "ERROR: command already exists: %s\n", name);
+				log_message(xlua_log_level::error, L, "ERROR: command already exists: %s\n", name);
 				return nullptr;
 			}
 
@@ -181,7 +184,7 @@ xlua_cmd* xlua_create_cmd(lua_State* L, const char * name, const char * desc)
 
 //	if(XPLMFindCommand(name) != NULL)
 //	{
-//		log_message(L, "ERROR: command already in use by other plugin or X-Plane: %s\n", name);
+//		log_message(xlua_log_level::error, L, "ERROR: command already in use by other plugin or X-Plane: %s\n", name);
 //		return NULL;
 //	}
 
@@ -195,7 +198,7 @@ void xlua_cmd_install_handler(lua_State* L, xlua_cmd * cmd, xlua_cmd_handler_f h
 {
 	if(cmd->m_main_handler != NULL)
 	{
-		log_message(L, "ERROR: there is already a main handler installed: %s.\n", cmd->m_name.c_str());
+		log_message(xlua_log_level::error, L, "ERROR: there is already a main handler installed: %s.\n", cmd->m_name.c_str());
 		return;
 	}
 	cmd->m_main_handler = handler;
@@ -225,7 +228,7 @@ void xlua_cmd_install_filter(lua_State* L, xlua_cmd* cmd, xlua_cmd_handler_f han
 {
 	if (cmd->m_filter_handler != nullptr)
 	{
-		log_message(L, "ERROR: there is already a filter handler installed: %s.\n", cmd->m_name.c_str());
+		log_message(xlua_log_level::error, L, "ERROR: there is already a filter handler installed: %s.\n", cmd->m_name.c_str());
 		return;
 	}
 
@@ -239,7 +242,7 @@ void xlua_cmd_install_pre_wrapper(lua_State* L, xlua_cmd * cmd, xlua_cmd_handler
 {
 	if(cmd->m_pre_handler != NULL)
 	{
-		log_message(L, "ERROR: there is already a pre handler installed: %s.\n", cmd->m_name.c_str());
+		log_message(xlua_log_level::error, L, "ERROR: there is already a pre handler installed: %s.\n", cmd->m_name.c_str());
 		return;
 	}
 	cmd->m_pre_handler = handler;
@@ -252,7 +255,7 @@ void xlua_cmd_install_post_wrapper(lua_State* L, xlua_cmd * cmd, xlua_cmd_handle
 {
 	if(cmd->m_post_handler != NULL)
 	{
-		log_message(L, "ERROR: there is already a post handler installed: %s.\n", cmd->m_name.c_str());
+		log_message(xlua_log_level::error, L, "ERROR: there is already a post handler installed: %s.\n", cmd->m_name.c_str());
 		return;	
 	}
 	cmd->m_post_handler = handler;

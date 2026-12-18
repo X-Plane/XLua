@@ -9,6 +9,9 @@ set -e
 
 build=${1:?usage: tests/coverage.sh <build dir>}
 repo=$(cd "$(dirname "$0")/.." && pwd)
+# ctest runs the tests in a subfolder of the build folder, so the profile path must be absolute.
+mkdir -p "$build"
+build=$(cd "$build" && pwd)
 
 if command -v xcrun >/dev/null 2>&1; then
 	profdata="xcrun llvm-profdata"

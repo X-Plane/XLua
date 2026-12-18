@@ -122,7 +122,7 @@ local XPLMNavType = {
 --- * Find the VOR whose ID is "BOS".
 --- * Find the nearest airport whose name contains "Chicago".
 ---
----@field XPLMFindNavAid fun(inNameFragment: string, inIDFragment: string, inLat: userdata, inLon: userdata, inFrequency: userdata, inType: XPLMNavType): XPLMNavRef
+---@field XPLMFindNavAid fun(inNameFragment?: string, inIDFragment?: string, inLat?: number, inLon?: number, inFrequency?: integer, inType: XPLMNavType): XPLMNavRef
 
 ---@class _G
 --- This routine returns information about a navaid.  Any non-null field is filled
@@ -139,7 +139,7 @@ local XPLMNavType = {
 --- DSFs.  (This information may not be particularly useful to plugins.)  The parameter
 --- is a single byte value 1 for true or 0 for false, not a C string.
 ---
----@field XPLMGetNavAidInfo fun(inRef: XPLMNavRef): { outType: XPLMNavType, outLatitude: userdata, outLongitude: userdata, outHeight: userdata, outFrequency: userdata, outHeading: userdata, outID: string[], outName: string[], outReg: string[] }
+---@field XPLMGetNavAidInfo fun(inRef: XPLMNavRef): { outType: XPLMNavType, outLatitude: number, outLongitude: number, outHeight: number, outFrequency: integer, outHeading: number, outID: string, outName: string, outReg: integer }
 
 
 -----------------------------------------------------------------------------
@@ -197,7 +197,7 @@ local XPLMNavType = {
 --- variable that you passed the pointer to. Therefore, always initialize the variable
 --- to XPLM_NAV_NOT_FOUND before passing the pointer to this function.
 ---
----@field XPLMGetFMSEntryInfo fun(inIndex: integer): { outType: XPLMNavType, outID: string[], outRef: XPLMNavRef, outAltitude: userdata, outLat: userdata, outLon: userdata }
+---@field XPLMGetFMSEntryInfo fun(inIndex: integer): { outType: XPLMNavType, outID: string, outRef: XPLMNavRef, outAltitude: integer, outLat: number, outLon: number }
 
 ---@class _G
 --- This routine changes an entry in the FMS to have the destination navaid passed
@@ -284,7 +284,7 @@ local XPLMNavFlightPlan = {
 --- variable that you passed the pointer to. Therefore, always initialize the variable
 --- to XPLM_NAV_NOT_FOUND before passing the pointer to this function.
 ---
----@field XPLMGetFMSFlightPlanEntryInfo fun(inFlightPlan: XPLMNavFlightPlan, inIndex: integer): { outType: XPLMNavType, outID: string[], outRef: XPLMNavRef, outAltitude: userdata, outLat: userdata, outLon: userdata }
+---@field XPLMGetFMSFlightPlanEntryInfo fun(inFlightPlan: XPLMNavFlightPlan, inIndex: integer): { outType: XPLMNavType, outID: string, outRef: XPLMNavRef, outAltitude: integer, outLat: number, outLon: number }
 
 ---@class _G
 --- This routine changes an entry in the FMS to have the destination navaid passed

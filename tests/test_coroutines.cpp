@@ -59,7 +59,8 @@ TEST_CASE("The close removes the command handler when the first callback was reg
 	xlua.start();
 	xlua.run_frames(3);
 	REQUIRE(fake::command_once("xluatest/first_in_coroutine/command"));
-	CHECK(fake::log_count("XLUATEST first_in_coroutine: the command handler ran") == 2);
+	// One line for each phase: begin, continue and end.
+	CHECK(fake::log_count("XLUATEST first_in_coroutine: the command handler ran") == 3);
 
 	xlua.disable();
 	CHECK(fake::command_handler_count("xluatest/first_in_coroutine/command") == 0);

@@ -121,7 +121,7 @@ local XPLMProbeResult = {
 --- has its structSize member set properly. Other fields are filled in if we hit terrain, and a probe result
 --- is returned.
 ---
----@field XPLMProbeTerrainXYZ fun(inProbe: XPLMProbeRef, inX: number, inY: number, inZ: number, outInfo: XPLMProbeInfo_t): XPLMProbeResult
+---@field XPLMProbeTerrainXYZ fun(inProbe: XPLMProbeRef, inX: number, inY: number, inZ: number, outInfo: XPLMProbeInfo_t): XPLMProbeResult, XPLMProbeInfo_t
 
 
 -----------------------------------------------------------------------------

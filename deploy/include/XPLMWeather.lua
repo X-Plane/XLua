@@ -116,7 +116,7 @@ require("XPLMDefs")
 ---
 --- This call is not intended to be used per-frame. It should be called only during the pre-flight loop callback.
 ---
----@field XPLMGetMETARForAirport fun(airport_id: string): { outMETAR: XPLMFixedString150_t }
+---@field XPLMGetMETARForAirport fun(airport_id: string): XPLMFixedString150_t
 
 ---@class _G
 --- Get the current weather conditions at a given location. Note that this does not work world-wide, only within the
@@ -128,7 +128,7 @@ require("XPLMDefs")
 ---
 --- This call is not intended to be used per-frame. It should be called only during the pre-flight loop callback.
 ---
----@field XPLMGetWeatherAtLocation fun(latitude: number, longitude: number, altitude_m: number): boolean, { out_info: XPLMWeatherInfo_t }
+---@field XPLMGetWeatherAtLocation fun(latitude: number, longitude: number, altitude_m: number): boolean, XPLMWeatherInfo_t
 
 ---@class _G
 --- Inform the simulator that you are starting a batch update of weather information. If you are providing multiple weather updates,

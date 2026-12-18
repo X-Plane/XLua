@@ -91,12 +91,27 @@ xlua_plugin::xlua_plugin(std::initializer_list<char const*> scripts) : m_aircraf
 
 void xlua_plugin::start()
 {
+	start_plugin();
+	load_aircraft();
+}
+
+void xlua_plugin::start_plugin()
+{
 	char name[256], signature[256], description[256];
 	REQUIRE(XPluginStart(name, signature, description) == 1);
 	m_started = true;
 	enable();
-	XPluginReceiveMessage(XPLM_PLUGIN_XPLANE, XPLM_MSG_PLANE_LOADED, nullptr);
-	XPluginReceiveMessage(XPLM_PLUGIN_XPLANE, XPLM_MSG_AIRPORT_LOADED, nullptr);
+}
+
+void xlua_plugin::load_aircraft()
+{
+	send_message(XPLM_MSG_PLANE_LOADED);
+	send_message(XPLM_MSG_AIRPORT_LOADED);
+}
+
+void xlua_plugin::send_message(int message, void* param)
+{
+	XPluginReceiveMessage(XPLM_PLUGIN_XPLANE, message, param);
 }
 
 void xlua_plugin::enable()

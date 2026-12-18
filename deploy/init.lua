@@ -141,8 +141,13 @@ if XLuaMajorVersion == 1 then
 				end			
 			end,
 			__set = function(self,v)
+				-- A script that read the array before has the cached table. Then a plain Lua table is the assignment
+				-- of a whole table, as in namespace_write. Other values do nothing, as before.
 				if self.arr ~= nil then
-					return self.arr
+					if type(v) == "table" and getmetatable(v) == nil and not seems_like_prop(v) then
+						XLuaSetArrayFromArray(self.dref,v)
+					end
+					return
 				end
 				t = XLuaGetDataRefType(self.dref)
 				if t == "string" then
@@ -202,7 +207,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandStart(self.cmd)
@@ -211,7 +216,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandStop(self.cmd)
@@ -220,7 +225,7 @@ if XLuaMajorVersion == 1 then
 				if self.cmd == nil then
 					self.cmd = XLuaFindCommand(self.name)
 					if self.cmd == nil then
-						error("Unable to find command:"..name)
+						error("Unable to find command: "..self.name, 2)
 					end
 				end
 				XLuaCommandOnce(self.cmd)
@@ -443,9 +448,8 @@ if XLuaMajorVersion == 1 then
 		return function(fname)
 			chunk = XLuaGetCode(fname)
 			if chunk == nil then
-				print("Error: unable to load the file '"..full_path.."' for dofile.")
-				print(debug.traceback())
-				print("")
+				-- XLuaGetCode wrote the syntax error to the log. Stop the caller, as XLua 1 always did.
+				error("unable to load the file '"..fname.."' for dofile.", 2)
 			else
 				setfenv(chunk,ns)
 				chunk()

@@ -149,7 +149,8 @@ void check_dead_script(char const* script)
 	XPLMCommandRef cmd = XPLMFindCommand("xluatest/dead/command");
 	XPLMRegisterCommandHandler(cmd, count_calls, 0, &after_calls);
 	REQUIRE(fake::command_once("xluatest/dead/command"));
-	CHECK(after_calls == 2);
+	// One call for each phase: begin, continue and end.
+	CHECK(after_calls == 3);
 	XPLMUnregisterCommandHandler(cmd, count_calls, 0, &after_calls);
 
 	// The other script still runs.

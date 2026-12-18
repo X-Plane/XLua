@@ -211,7 +211,7 @@ local XPLMMapLayerType = {
 --- Note that you will not be notified about any maps that already exist---you can use XPLMMapExists() to
 --- check for maps that were created previously.
 ---
----@field XPLMRegisterMapCreationHook fun(callback: XPLMMapCreatedCallback_f, inRefcon: any)
+---@field XPLMRegisterMapCreationHook fun(callback?: XPLMMapCreatedCallback_f, inRefcon: any)
 
 ---@class _G
 --- Returns true if the map with the specified identifier already exists in X-Plane. In that case, you can
@@ -345,7 +345,7 @@ local XPLMMapOrientation = {
 --- Only valid from within a map layer callback (one of XPLMMapPrepareCacheCallback_f, XPLMMapDrawingCallback_f,
 --- XPLMMapIconDrawingCallback_f, or XPLMMapLabelDrawingCallback_f.)
 ---
----@field XPLMMapProject fun(projection: XPLMMapProjectionID, latitude: number, longitude: number): { outX: userdata, outY: userdata }
+---@field XPLMMapProject fun(projection: XPLMMapProjectionID, latitude: number, longitude: number): { outX: number, outY: number }
 
 ---@class _G
 --- Transforms map coordinates back into a latitude and longitude.
@@ -354,7 +354,7 @@ local XPLMMapOrientation = {
 --- Only valid from within a map layer callback (one of XPLMMapPrepareCacheCallback_f, XPLMMapDrawingCallback_f,
 --- XPLMMapIconDrawingCallback_f, or XPLMMapLabelDrawingCallback_f.)
 ---
----@field XPLMMapUnproject fun(projection: XPLMMapProjectionID, mapX: number, mapY: number): { outLatitude: userdata, outLongitude: userdata }
+---@field XPLMMapUnproject fun(projection: XPLMMapProjectionID, mapX: number, mapY: number): { outLatitude: number, outLongitude: number }
 
 ---@class _G
 --- Returns the number of map units that correspond to a distance of one meter at a given set of map coordinates.

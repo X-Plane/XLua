@@ -160,7 +160,7 @@ local XPLMInitResult = {
 --- is currently controlling aircraft.  In X-Plane 7, this routine reflects
 --- the number of aircraft the user has enabled in the rendering options window.
 ---
----@field XPLMCountAircraft fun(): { outTotalAircraft: userdata, outActiveAircraft: userdata, outController: XPLMPluginID }
+---@field XPLMCountAircraft fun(): { outTotalAircraft: integer, outActiveAircraft: integer, outController: XPLMPluginID }
 
 ---@class _G
 --- This function returns the aircraft model for the Nth aircraft.  Indices
@@ -168,7 +168,7 @@ local XPLMInitResult = {
 --- be at least 256 chars in length; the path should be at least 512 chars
 --- in length.
 ---
----@field XPLMGetNthAircraftModel fun(inIndex: integer): { outFileName: string[], outPath: string[] }
+---@field XPLMGetNthAircraftModel fun(inIndex: integer): { outFileName: string, outPath: string }
 
 
 -----------------------------------------------------------------------------
@@ -199,7 +199,7 @@ local XPLMInitResult = {
 --- your callback will be called when the airplanes are available.
 --- If you do receive airplane access, your callback will not be called.
 ---
----@field XPLMAcquirePlanes fun(inAircraft: string[], inCallback: XPLMPlanesAvailable_f, inRefcon: any): boolean
+---@field XPLMAcquirePlanes fun(inAircraft?: string[], inCallback?: XPLMPlanesAvailable_f, inRefcon: any): boolean
 
 ---@class _G
 --- Call this function to release access to the planes.  Note that if

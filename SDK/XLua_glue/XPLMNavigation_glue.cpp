@@ -145,9 +145,9 @@ int XLuaGetNavAidInfo(lua_State* L)
 	float outHeading = {};
 	char outID[32] = {};
 	char outName[256] = {};
-	char outReg[1] = {};
+	char outReg = {};
 
-	XPLMGetNavAidInfo(inRef, &outType, &outLatitude, &outLongitude, &outHeight, &outFrequency, &outHeading, outID, outName, outReg);
+	XPLMGetNavAidInfo(inRef, &outType, &outLatitude, &outLongitude, &outHeight, &outFrequency, &outHeading, outID, outName, &outReg);
 
 	lua_createtable(L, 0, 9);
 
@@ -184,7 +184,7 @@ int XLuaGetNavAidInfo(lua_State* L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "outReg");
-	lua_pushstring(L, outReg);
+	lua_pushinteger(L, static_cast<unsigned char>(outReg));
 	lua_settable(L, -3);
 
 	return 1;

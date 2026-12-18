@@ -106,10 +106,10 @@ local XPLMCameraControlDuration = {
 --- is and you pass in a pointer to a camera control duration, the current control duration
 --- will be returned.
 ---
----@field XPLMIsCameraBeingControlled fun(): boolean, { outCameraControlDuration: XPLMCameraControlDuration }
+---@field XPLMIsCameraBeingControlled fun(): boolean, XPLMCameraControlDuration
 
 ---@class _G
 --- This function reads the current camera position.
 ---
----@field XPLMReadCameraPosition fun(): { outCameraPosition: XPLMCameraPosition_t }
+---@field XPLMReadCameraPosition fun(): XPLMCameraPosition_t
 

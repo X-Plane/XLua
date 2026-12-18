@@ -104,12 +104,14 @@ require("XPLMScenery")
 -----------------------------------------------------------------------------
 
 --[[
-   The Avionics API allows you to customize the drawing and behaviour of the
-   built-in cockpit devices (GNS, G1000, etc.), and create your own cockpit
-   devices. For built-in devices, you can draw before and/or after X-Plane
-   does, and optionally prevent X-Plane from drawing the screen at all.
-   Customized built-in devices and custom devices are available in the 3D
-   cockpit as well as in the form of pop-up/pop-out windows.
+   The Avionics API allows you to customize the drawing and behaviour of
+   emissive/EFIS cockpit devices. This capability includes augmenting the
+   default cockpit devices, e.g. (GNS, G1000, etc.), but you can also create
+   your own emissive/EFIS cockpit devices. For augmenting X-Plane's built-in
+   devices, you can draw before and/or after X-Plane does, and optionally
+   prevent X-Plane from drawing the default screens at all. Customized
+   built-in devices and custom devices are available in the 3D cockpit as well
+   as in the form of pop-up/pop-out windows.
    
    The API also allows you to receive mouse interaction events for your device
    (click down, drag, and up, mouse wheel scroll, cursor) for both screen and
@@ -416,7 +418,7 @@ local XPLMDeviceID = {
 ---@class _G
 --- Returns true (1) if the mouse is currently over the screen of cockpit device with the given handle. If they are not NULL, the optional x and y arguments are filled with the co-ordinates of the mouse cursor in device co-ordinates.
 ---
----@field XPLMIsCursorOverAvionics fun(inHandle: XPLMAvionicsID): boolean, { outX: userdata, outY: userdata }
+---@field XPLMIsCursorOverAvionics fun(inHandle: XPLMAvionicsID): boolean, { outX: integer, outY: integer }
 
 ---@class _G
 --- Tells X-Plane that your device's screen needs to be re-drawn. If your device is marked for on-demand drawing, X-Plane will call your screen drawing callback before drawing the next simulator frame. If your device is already drawn every frame, this has no effect.
@@ -501,7 +503,7 @@ local XPLMDeviceID = {
 ---@class _G
 --- Returns the bounds of a cockpit device's popup window in the X-Plane coordinate system.
 ---
----@field XPLMGetAvionicsGeometry fun(inHandle: XPLMAvionicsID): { outLeft: userdata, outTop: userdata, outRight: userdata, outBottom: userdata }
+---@field XPLMGetAvionicsGeometry fun(inHandle: XPLMAvionicsID): { outLeft: integer, outTop: integer, outRight: integer, outBottom: integer }
 
 ---@class _G
 --- Sets the size and position of a cockpit device's popup window in the X-Plane coordinate system.
@@ -511,7 +513,7 @@ local XPLMDeviceID = {
 ---@class _G
 --- Returns the bounds of a cockpit device's popped-out window.
 ---
----@field XPLMGetAvionicsGeometryOS fun(inHandle: XPLMAvionicsID): { outLeft: userdata, outTop: userdata, outRight: userdata, outBottom: userdata }
+---@field XPLMGetAvionicsGeometryOS fun(inHandle: XPLMAvionicsID): { outLeft: integer, outTop: integer, outRight: integer, outBottom: integer }
 
 ---@class _G
 --- Sets the size and position of a cockpit device's popped-out window.
@@ -764,7 +766,7 @@ local XPLMWindowDecoration = {
 --- This number can be used to get a rough idea of the amount
 --- of detail the user will be able to see when drawing in 3-d.
 ---
----@field XPLMGetScreenSize fun(): { outWidth: userdata, outHeight: userdata }
+---@field XPLMGetScreenSize fun(): { outWidth: integer, outHeight: integer }
 
 ---@class _G
 --- This routine returns the bounds of the "global" X-Plane desktop, in boxels.
@@ -789,7 +791,7 @@ local XPLMWindowDecoration = {
 --- Note that popped-out windows (windows drawn in their own operating system windows, rather than "floating" within X-Plane)
 --- are not included in these bounds.
 ---
----@field XPLMGetScreenBoundsGlobal fun(): { outLeft: userdata, outTop: userdata, outRight: userdata, outBottom: userdata }
+---@field XPLMGetScreenBoundsGlobal fun(): { outLeft: integer, outTop: integer, outRight: integer, outBottom: integer }
 
 --- This function is informed of the global bounds (in boxels) of a particular monitor within the X-Plane global desktop space. Note that X-Plane must be running in full screen on a monitor in order for that monitor to be passed to you in this callback.
 ---@alias XPLMReceiveMonitorBoundsGlobal_f fun(inMonitorIndex: integer, inLeftBx: integer, inTopBx: integer, inRightBx: integer, inBottomBx: integer, inRefcon: any)
@@ -836,7 +838,7 @@ local XPLMWindowDecoration = {
 ---
 --- Pass NULL to not receive info about either parameter.
 ---
----@field XPLMGetMouseLocationGlobal fun(): { outX: userdata, outY: userdata }
+---@field XPLMGetMouseLocationGlobal fun(): { outX: integer, outY: integer }
 
 ---@class _G
 --- Returns the modifier keys that are being held down *right now*, as a bitfield of XPLMKeyFlags.
@@ -864,7 +866,7 @@ local XPLMWindowDecoration = {
 ---
 --- Pass NULL to not receive any paramter.
 ---
----@field XPLMGetWindowGeometry fun(inWindowID: XPLMWindowID): { outLeft: userdata, outTop: userdata, outRight: userdata, outBottom: userdata }
+---@field XPLMGetWindowGeometry fun(inWindowID: XPLMWindowID): { outLeft: integer, outTop: integer, outRight: integer, outBottom: integer }
 
 ---@class _G
 --- This routine allows you to set the position and size of a window.
@@ -882,7 +884,7 @@ local XPLMWindowDecoration = {
 --- This routine returns the position and size of a "popped out" window (i.e., a window whose positioning
 --- mode is xplm_WindowPopOut), in operating system pixels.  Pass NULL to not receive any parameter.
 ---
----@field XPLMGetWindowGeometryOS fun(inWindowID: XPLMWindowID): { outLeft: userdata, outTop: userdata, outRight: userdata, outBottom: userdata }
+---@field XPLMGetWindowGeometryOS fun(inWindowID: XPLMWindowID): { outLeft: integer, outTop: integer, outRight: integer, outBottom: integer }
 
 ---@class _G
 --- This routine allows you to set the position and size, in operating system pixel coordinates, of a popped out window
@@ -898,7 +900,7 @@ local XPLMWindowDecoration = {
 --- Returns the width and height, in boxels, of a window in VR.
 --- Note that you are responsible for ensuring your window is in VR (using XPLMWindowIsInVR()).
 ---
----@field XPLMGetWindowGeometryVR fun(inWindowID: XPLMWindowID): { outWidthBoxels: userdata, outHeightBoxels: userdata }
+---@field XPLMGetWindowGeometryVR fun(inWindowID: XPLMWindowID): { outWidthBoxels: integer, outHeightBoxels: integer }
 
 ---@class _G
 --- This routine allows you to set the size, in boxels, of a window in VR
